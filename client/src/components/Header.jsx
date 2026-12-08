@@ -54,12 +54,6 @@ export function Navbar({ activePage = 'dashboard', onNavigate }) {
             <span className="w-2 h-2 rounded-full bg-deep-emerald inline-block" aria-hidden="true" />
             Daily Synced via Groww
           </span>
-          <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-warning-container text-on-warning-container border border-warning/30 font-label text-xs font-medium">
-            <span className="material-symbols-outlined text-sm" aria-hidden="true">
-              info
-            </span>
-            Not investment advice
-          </span>
         </div>
       </div>
 

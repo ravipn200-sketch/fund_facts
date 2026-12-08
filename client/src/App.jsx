@@ -4,7 +4,6 @@ import { ChatBot } from './components/ChatBot.jsx';
 import { ComparePanel } from './components/ComparePanel.jsx';
 import { DashboardAnalytics } from './components/DashboardAnalytics.jsx';
 import { FactBotAvatar } from './components/FactBotAvatar.jsx';
-import { Footer } from './components/Footer.jsx';
 import { FundCard } from './components/FundCard.jsx';
 import { FundModal } from './components/FundModal.jsx';
 import { Navbar } from './components/Header.jsx';
@@ -177,7 +176,6 @@ export default function App() {
         </button>
       )}
 
-      <Footer />
       </div>
 
       <FundModal fundId={selectedFundId} onClose={() => setSelectedFundId(null)} />
