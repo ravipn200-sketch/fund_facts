@@ -321,40 +321,28 @@ export function ChatBot({ fundCount = 5, messages = [], setMessages }) {
                   </p>
                 )}
 
-                <footer className="pt-3 border-t border-outline-variant flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                {funds.length > 0 && (
+                  <footer className="pt-2.5 border-t border-outline-variant flex flex-wrap items-center gap-x-3 gap-y-1">
                     {funds.map((f) => (
-                      <div key={f.id} className="inline-flex flex-wrap items-center gap-2 text-[11px]">
-                        <a
-                          href={f.sourceUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-0.5 font-label font-medium text-emerald-700 underline decoration-emerald-600/50 hover:text-emerald-900"
-                        >
-                          <span>
-                            {funds.length > 1
-                              ? f.name.replace(' Direct Growth', '').replace(' Direct Plan Growth', '')
-                              : 'Groww Source'}
-                          </span>
-                          <span className="material-symbols-outlined text-[12px]" aria-hidden="true">
-                            open_in_new
-                          </span>
-                        </a>
-                        <span className="font-mono text-on-surface-variant tabular-nums">
-                          · Retrieved {formatShortDate(f.retrievalDate)}
+                      <a
+                        key={f.id}
+                        href={f.sourceUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-0.5 text-[11px] font-label font-medium text-emerald-700 underline decoration-emerald-600/50 hover:text-emerald-900"
+                      >
+                        <span>
+                          {funds.length > 1
+                            ? f.name.replace(' Direct Growth', '').replace(' Direct Plan Growth', '')
+                            : 'Source: Groww'}
                         </span>
-                        {f.dataDate && (
-                          <span className="font-mono text-on-surface-variant tabular-nums">
-                            · Data {f.dataDate}
-                          </span>
-                        )}
-                      </div>
+                        <span className="material-symbols-outlined text-[12px]" aria-hidden="true">
+                          open_in_new
+                        </span>
+                      </a>
                     ))}
-                  </div>
-                  <span className="px-2 py-0.5 rounded-full bg-warning-container text-on-warning-container font-label text-[10px] font-semibold">
-                    {disclaimer || 'Not investment advice.'}
-                  </span>
-                </footer>
+                  </footer>
+                )}
               </article>
             );
           })}
