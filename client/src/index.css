@@ -3,10 +3,10 @@
 @theme {
   --color-deep-emerald: #059669;
   --color-midnight-navy: #0F172A;
-  --color-warm-alabaster: #DBEAFE;
-  --color-crisp-white: #BFDBFE;
+  --color-warm-alabaster: #F8FAFC;
+  --color-crisp-white: #FFFFFF;
   --color-soft-mint: #ECFDF5;
-  --color-hairline-border: #60A5FA;
+  --color-hairline-border: #E2E8F0;
 
   --color-primary: #006C4A;
   --color-on-primary: #FFFFFF;
@@ -15,17 +15,17 @@
 
   --color-secondary: #0F172A;
   --color-on-secondary: #FFFFFF;
-  --color-secondary-container: #DBEAFE;
+  --color-secondary-container: #F1F5F9;
   --color-on-secondary-container: #0F172A;
 
-  --color-surface: #DBEAFE;
+  --color-surface: #F8FAFC;
   --color-on-surface: #0F172A;
-  --color-surface-container-lowest: #BFDBFE;
-  --color-surface-container-low: #DBEAFE;
-  --color-surface-container: #93C5FD;
-  --color-on-surface-variant: #1E293B;
-  --color-outline: #3B82F6;
-  --color-outline-variant: #60A5FA;
+  --color-surface-container-lowest: #FFFFFF;
+  --color-surface-container-low: #F1F5F9;
+  --color-surface-container: #E2E8F0;
+  --color-on-surface-variant: #475569;
+  --color-outline: #94A3B8;
+  --color-outline-variant: #E2E8F0;
 
   --color-warning: #B56100;
   --color-on-warning: #060606;
