@@ -14,16 +14,18 @@ export function Navbar({ activePage = 'dashboard', onNavigate }) {
           <button
             type="button"
             onClick={() => onNavigate('dashboard')}
-            className="flex items-center gap-2.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary rounded cursor-pointer"
+            className="flex items-center gap-2.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary rounded-xl cursor-pointer"
           >
-            <img
-              src="/logo.jpg"
-              alt="FundFacts — Mutual Fund Insights, Made Simple"
-              className="h-11 w-auto object-contain rounded-lg mix-blend-multiply"
-            />
+            <div className="bg-white/95 px-2.5 py-1 rounded-xl shadow-sm">
+              <img
+                src="/logo.jpg"
+                alt="FundFacts — Mutual Fund Insights, Made Simple"
+                className="h-9 w-auto object-contain"
+              />
+            </div>
           </button>
 
-          <nav aria-label="Primary" className="hidden md:flex items-center gap-1.5 ml-4 bg-slate-900/10 p-1 rounded-xl border border-slate-300/80">
+          <nav aria-label="Primary" className="hidden md:flex items-center gap-1.5 ml-4 bg-slate-950/40 p-1 rounded-xl border border-blue-300/20">
             {NAV_ITEMS.map((item) => {
               const isActive = activePage === item.id;
               return (
@@ -34,7 +36,7 @@ export function Navbar({ activePage = 'dashboard', onNavigate }) {
                   className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg font-label text-sm font-semibold transition-colors cursor-pointer ${
                     isActive
                       ? 'bg-primary text-white shadow-sm'
-                      : 'text-slate-800 bg-white/75 hover:bg-white hover:text-slate-950'
+                      : 'text-white/90 bg-white/10 hover:bg-white/20 hover:text-white'
                   }`}
                 >
                   <span className="material-symbols-outlined text-base" aria-hidden="true">

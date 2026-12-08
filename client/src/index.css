@@ -1,41 +1,41 @@
 @import "tailwindcss";
 
 @theme {
-  --color-deep-emerald: #059669;
-  --color-midnight-navy: #0F172A;
-  --color-warm-alabaster: #F8FAFC;
-  --color-crisp-white: rgba(255, 255, 255, 0.78);
-  --color-soft-mint: #ECFDF5;
-  --color-hairline-border: rgba(226, 232, 240, 0.85);
+  --color-deep-emerald: #10B981;
+  --color-midnight-navy: #0B1630;
+  --color-warm-alabaster: #0B1630;
+  --color-crisp-white: rgba(15, 29, 64, 0.80);
+  --color-soft-mint: rgba(16, 185, 129, 0.18);
+  --color-hairline-border: rgba(148, 163, 184, 0.25);
 
-  --color-primary: #006C4A;
+  --color-primary: #10B981;
   --color-on-primary: #FFFFFF;
-  --color-primary-container: #ECFDF5;
-  --color-on-primary-container: #005137;
+  --color-primary-container: rgba(16, 185, 129, 0.18);
+  --color-on-primary-container: #6EE7B7;
 
-  --color-secondary: #0F172A;
+  --color-secondary: #1E3A8A;
   --color-on-secondary: #FFFFFF;
-  --color-secondary-container: rgba(241, 245, 249, 0.75);
-  --color-on-secondary-container: #0F172A;
+  --color-secondary-container: rgba(59, 130, 246, 0.18);
+  --color-on-secondary-container: #DBEAFE;
 
-  --color-surface: #F8FAFC;
-  --color-on-surface: #0F172A;
-  --color-surface-container-lowest: rgba(255, 255, 255, 0.78);
-  --color-surface-container-low: rgba(241, 245, 249, 0.72);
-  --color-surface-container: rgba(226, 232, 240, 0.80);
-  --color-on-surface-variant: #475569;
-  --color-outline: #94A3B8;
-  --color-outline-variant: #E2E8F0;
+  --color-surface: #0B1630;
+  --color-on-surface: #FFFFFF;
+  --color-surface-container-lowest: rgba(15, 29, 64, 0.78);
+  --color-surface-container-low: rgba(23, 42, 86, 0.72);
+  --color-surface-container: rgba(30, 58, 118, 0.78);
+  --color-on-surface-variant: #CBD5E1;
+  --color-outline: #64748B;
+  --color-outline-variant: rgba(148, 163, 184, 0.25);
 
-  --color-warning: #B56100;
-  --color-on-warning: #060606;
-  --color-warning-container: #FEF3C7;
-  --color-on-warning-container: #6E3900;
+  --color-warning: #F59E0B;
+  --color-on-warning: #FFFFFF;
+  --color-warning-container: rgba(245, 158, 11, 0.18);
+  --color-on-warning-container: #FDE68A;
 
-  --color-error: #BA1A1A;
+  --color-error: #F87171;
   --color-on-error: #FFFFFF;
-  --color-error-container: #FEE2E2;
-  --color-on-error-container: #93000A;
+  --color-error-container: rgba(239, 68, 68, 0.22);
+  --color-on-error-container: #FCA5A5;
 
   --font-display: "Plus Jakarta Sans", sans-serif;
   --font-headline: "Plus Jakarta Sans", sans-serif;

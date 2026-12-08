@@ -69,7 +69,7 @@ export function ComparePanel({ funds }) {
                 className={`px-4 py-2 rounded-full border font-label text-xs font-semibold transition-colors cursor-pointer ${
                   active
                     ? 'border-primary bg-primary text-white shadow-xs'
-                    : 'border-slate-300 bg-white text-slate-800 hover:bg-slate-100'
+                    : 'border-blue-300/30 bg-white/10 text-white hover:bg-white/20'
                 }`}
               >
                 {shortLabel(f.name)}

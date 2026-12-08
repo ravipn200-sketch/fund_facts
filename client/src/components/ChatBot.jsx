@@ -76,7 +76,7 @@ function FormattedAnswer({ text }) {
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-outline-variant bg-white">
+              <tbody className="divide-y divide-outline-variant bg-surface-container-lowest/60">
                 {bodyRows.map((row, rIdx) => (
                   <tr key={rIdx} className="hover:bg-surface-container-low/40">
                     {row.map((cell, cIdx) => (
@@ -329,7 +329,7 @@ export function ChatBot({ fundCount = 5, messages = [], setMessages }) {
                         href={f.sourceUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-0.5 text-[11px] font-label font-medium text-emerald-700 underline decoration-emerald-600/50 hover:text-emerald-900"
+                        className="inline-flex items-center gap-0.5 text-[11px] font-label font-medium text-emerald-300 underline decoration-emerald-400/50 hover:text-emerald-200"
                       >
                         <span>
                           {funds.length > 1
