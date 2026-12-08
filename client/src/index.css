@@ -4,9 +4,9 @@
   --color-deep-emerald: #059669;
   --color-midnight-navy: #0F172A;
   --color-warm-alabaster: #F8FAFC;
-  --color-crisp-white: #FFFFFF;
+  --color-crisp-white: rgba(255, 255, 255, 0.78);
   --color-soft-mint: #ECFDF5;
-  --color-hairline-border: #E2E8F0;
+  --color-hairline-border: rgba(226, 232, 240, 0.85);
 
   --color-primary: #006C4A;
   --color-on-primary: #FFFFFF;
@@ -15,14 +15,14 @@
 
   --color-secondary: #0F172A;
   --color-on-secondary: #FFFFFF;
-  --color-secondary-container: #F1F5F9;
+  --color-secondary-container: rgba(241, 245, 249, 0.75);
   --color-on-secondary-container: #0F172A;
 
   --color-surface: #F8FAFC;
   --color-on-surface: #0F172A;
-  --color-surface-container-lowest: #FFFFFF;
-  --color-surface-container-low: #F1F5F9;
-  --color-surface-container: #E2E8F0;
+  --color-surface-container-lowest: rgba(255, 255, 255, 0.78);
+  --color-surface-container-low: rgba(241, 245, 249, 0.72);
+  --color-surface-container: rgba(226, 232, 240, 0.80);
   --color-on-surface-variant: #475569;
   --color-outline: #94A3B8;
   --color-outline-variant: #E2E8F0;
@@ -43,6 +43,12 @@
   --font-body: "Inter", sans-serif;
   --font-label: "Inter", sans-serif;
   --font-mono: "JetBrains Mono", monospace;
+}
+
+.bg-surface-container-lowest,
+.bg-surface-container-low {
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
 }
 
 .bg-surface-container-lowest {
