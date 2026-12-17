@@ -1,35 +1,35 @@
 @import "tailwindcss";
 
 @theme {
-  --color-deep-emerald: #10B981;
-  --color-midnight-navy: #0B1630;
-  --color-warm-alabaster: #0B1630;
-  --color-crisp-white: rgba(15, 29, 64, 0.80);
-  --color-soft-mint: rgba(16, 185, 129, 0.18);
-  --color-hairline-border: rgba(148, 163, 184, 0.25);
+  --color-deep-emerald: #00FF87;
+  --color-midnight-navy: #090D16;
+  --color-warm-alabaster: #090D16;
+  --color-crisp-white: rgba(10, 14, 23, 0.88);
+  --color-soft-mint: rgba(0, 255, 135, 0.18);
+  --color-hairline-border: rgba(255, 255, 255, 0.18);
 
-  --color-primary: #10B981;
-  --color-on-primary: #FFFFFF;
-  --color-primary-container: rgba(16, 185, 129, 0.18);
-  --color-on-primary-container: #6EE7B7;
+  --color-primary: #00D26A;
+  --color-on-primary: #042012;
+  --color-primary-container: rgba(0, 230, 118, 0.20);
+  --color-on-primary-container: #5EFFB0;
 
-  --color-secondary: #1E3A8A;
+  --color-secondary: #182030;
   --color-on-secondary: #FFFFFF;
-  --color-secondary-container: rgba(59, 130, 246, 0.18);
-  --color-on-secondary-container: #DBEAFE;
+  --color-secondary-container: rgba(255, 255, 255, 0.10);
+  --color-on-secondary-container: #F1F5F9;
 
-  --color-surface: #0B1630;
+  --color-surface: #090D16;
   --color-on-surface: #FFFFFF;
-  --color-surface-container-lowest: rgba(15, 29, 64, 0.78);
-  --color-surface-container-low: rgba(23, 42, 86, 0.72);
-  --color-surface-container: rgba(30, 58, 118, 0.78);
-  --color-on-surface-variant: #CBD5E1;
-  --color-outline: #64748B;
-  --color-outline-variant: rgba(148, 163, 184, 0.25);
+  --color-surface-container-lowest: rgba(10, 14, 23, 0.86);
+  --color-surface-container-low: rgba(20, 27, 42, 0.82);
+  --color-surface-container: rgba(30, 41, 59, 0.88);
+  --color-on-surface-variant: #E2E8F0;
+  --color-outline: #94A3B8;
+  --color-outline-variant: rgba(255, 255, 255, 0.18);
 
-  --color-warning: #F59E0B;
+  --color-warning: #FBBF24;
   --color-on-warning: #FFFFFF;
-  --color-warning-container: rgba(245, 158, 11, 0.18);
+  --color-warning-container: rgba(251, 191, 36, 0.18);
   --color-on-warning-container: #FDE68A;
 
   --color-error: #F87171;
@@ -47,12 +47,12 @@
 
 .bg-surface-container-lowest,
 .bg-surface-container-low {
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
 }
 
 .bg-surface-container-lowest {
-  box-shadow: 0 8px 28px rgba(15, 23, 42, 0.12);
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.42);
 }
 
 .material-symbols-outlined {

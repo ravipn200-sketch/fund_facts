@@ -85,7 +85,8 @@ export class HybridRetriever {
     });
 
     const selected = [];
-    const limitPerFund = resolution.isComparison ? Math.min(2, topKPerFund) : 3;
+    const limitPerFund =
+      resolution.fundIds.length > 6 ? 1 : resolution.isComparison ? Math.min(2, topKPerFund) : 3;
 
     for (const fundId of resolution.fundIds) {
       const fundChunks = scored

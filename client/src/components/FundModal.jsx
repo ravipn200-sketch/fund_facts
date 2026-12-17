@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import { fetchFundById } from '../api/client.js';
 
 const MISSING = 'Not available on the fund page.';
@@ -39,20 +40,29 @@ export function FundModal({ fundId, onClose }) {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [fundId, onClose]);
 
-  if (!fundId) return null;
-
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-secondary/50 backdrop-blur-xs"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="modal-fund-title"
-      onClick={onClose}
-    >
-      <div
-        className="bg-surface-container-lowest border border-outline-variant rounded-2xl max-w-3xl w-full shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
-        onClick={(e) => e.stopPropagation()}
-      >
+    <AnimatePresence>
+      {fundId && (
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.2 }}
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="modal-fund-title"
+          onClick={onClose}
+        >
+          <motion.div
+            initial={{ opacity: 0, scale: 0.94, y: 18, rotateX: 6 }}
+            animate={{ opacity: 1, scale: 1, y: 0, rotateX: 0 }}
+            exit={{ opacity: 0, scale: 0.95, y: 12 }}
+            transition={{ type: 'spring', stiffness: 280, damping: 24 }}
+            style={{ transformPerspective: 1000 }}
+            className="bg-surface-container-lowest border border-outline-variant rounded-2xl max-w-3xl w-full shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
+            onClick={(e) => e.stopPropagation()}
+          >
         {loading && (
           <div className="p-8 text-center font-body text-sm text-on-surface-variant">
             Loading verified fund details...
@@ -83,8 +93,12 @@ export function FundModal({ fundId, onClose }) {
                   {fund.name}
                 </h2>
                 <p className="font-mono text-xs text-on-surface-variant tabular-nums">
-                  Retrieved: {new Date(fund.retrievalTimestamp).toLocaleString('en-IN')} · Data as of:{' '}
-                  {fund.navDate || 'N/A'}
+                  Last Refreshed:{' '}
+                  {new Date(
+                    fund.lastSuccessfulRetrievalAt || fund.retrievalTimestamp
+                  ).toLocaleString('en-IN')}{' '}
+                  · NAV Date: {fund.navDate || 'N/A'}
+                  {fund.dailyNavChange ? ` (${fund.dailyNavChange})` : ''}
                 </p>
               </div>
               <button
@@ -133,8 +147,8 @@ export function FundModal({ fundId, onClose }) {
                 </div>
               </div>
 
-              <div className="grid grid-cols-3 gap-3">
-                {['1Y', '3Y', '5Y'].map((period) => (
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                {['1D', '1W', '1M', '3M', '6M', '1Y', '3Y', '5Y'].map((period) => (
                   <div key={period} className="border border-outline-variant rounded-xl p-3">
                     <span className="font-label text-[11px] font-semibold text-on-surface-variant block">
                       {period} Return
@@ -213,6 +227,32 @@ export function FundModal({ fundId, onClose }) {
                   <p className="font-body text-sm text-on-surface-variant italic">{MISSING}</p>
                 )}
               </div>
+
+              {fund.parameterStatus && (
+                <div>
+                  <h3 className="font-title text-sm font-semibold text-on-surface mb-2">
+                    Parameter Freshness Status
+                  </h3>
+                  <div className="flex flex-wrap gap-1.5">
+                    {Object.entries(fund.parameterStatus)
+                      .slice(0, 10)
+                      .map(([key, meta]) => (
+                        <span
+                          key={key}
+                          className={`px-2.5 py-1 rounded-full font-mono text-[10px] border ${
+                            meta.status === 'updated'
+                              ? 'bg-primary-container text-on-primary-container border-primary/30'
+                              : meta.status === 'retained_on_missing' || meta.status === 'unavailable'
+                              ? 'bg-warning-container text-on-warning-container border-warning/30'
+                              : 'bg-surface-container-low text-on-surface-variant border-outline-variant'
+                          }`}
+                        >
+                          {key}: {meta.status}
+                        </span>
+                      ))}
+                  </div>
+                </div>
+              )}
             </div>
 
             <footer className="flex items-center justify-between gap-4 p-5 border-t border-outline-variant bg-surface-container-low">
@@ -239,7 +279,9 @@ export function FundModal({ fundId, onClose }) {
             </footer>
           </>
         )}
-      </div>
-    </div>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }

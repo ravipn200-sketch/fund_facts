@@ -28,18 +28,18 @@ export function createChatRouter({ retriever, answerGenerator = generateGrounded
         buildDeclinedResponse({
           reason: 'out_of_scope',
           message:
-            'I can only answer factual questions about the five predefined HDFC mutual funds loaded from Groww. Questions about other mutual funds or external schemes are outside my scope.',
+            'I can only answer factual questions about the mutual funds loaded from Groww. Questions about other mutual funds or external schemes are outside my scope.',
           loadedFunds: retriever.funds,
         })
       );
     }
 
     if (resolution.status === 'ambiguous') {
-      const fundNames = retriever.funds.map((f) => f.name).join(', ');
+      const sampleNames = retriever.funds.slice(0, 6).map((f) => f.name).join(', ');
       return res.json(
         buildDeclinedResponse({
           reason: 'ambiguous_fund',
-          message: `Please specify which of the five loaded HDFC mutual funds you are asking about: ${fundNames}.`,
+          message: `Please specify which loaded mutual fund you are asking about (for example: ${sampleNames}, etc.).`,
           loadedFunds: retriever.funds,
         })
       );
@@ -50,7 +50,7 @@ export function createChatRouter({ retriever, answerGenerator = generateGrounded
         buildDeclinedResponse({
           reason: 'off_topic',
           message:
-            'I can only answer factual questions about the five predefined HDFC mutual funds (NAV, expense ratio, exit load, fund manager, AUM, returns, benchmark, riskometer, minimum investment, objective, tax info, and holdings).',
+            'I can only answer factual questions about the loaded Groww mutual funds (NAV, expense ratio, exit load, fund manager, AUM, returns, benchmark, riskometer, minimum investment, objective, tax info, and holdings).',
           loadedFunds: retriever.funds,
         })
       );

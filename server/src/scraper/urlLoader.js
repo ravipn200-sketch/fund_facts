@@ -2,51 +2,68 @@ import fs from 'node:fs/promises';
 import { ENV } from '../config/env.js';
 
 /**
- * Canonical metadata for the 5 strictly allowed Groww mutual fund URLs.
- * Note: hdfc-equity-fund-direct-growth resolves to HDFC Flexi Cap Direct Plan Growth on Groww.
+ * Special overrides where the Groww URL slug differs from the current scheme name.
  */
-const ALLOWED_FUND_META = {
-  'https://groww.in/mutual-funds/hdfc-defence-fund-direct-growth': {
-    id: 'hdfc-defence-fund-direct-growth',
-    name: 'HDFC Defence Fund Direct Growth',
-    category: 'Thematic Equity',
-    aliases: ['hdfc defence', 'defence fund', 'hdfc defense', 'defense fund'],
-  },
+const FUND_OVERRIDES = {
   'https://groww.in/mutual-funds/hdfc-equity-fund-direct-growth': {
     id: 'hdfc-flexi-cap-direct-plan-growth',
     name: 'HDFC Flexi Cap Direct Plan Growth',
     category: 'Flexi Cap Equity',
-    aliases: [
-      'hdfc flexi cap',
-      'flexi cap',
-      'flexi cap fund',
-      'hdfc equity fund',
-      'hdfc flexi cap direct plan growth',
-    ],
+    extraAliases: ['hdfc flexi cap', 'hdfc equity fund'],
   },
-  'https://groww.in/mutual-funds/hdfc-mid-cap-fund-direct-growth': {
-    id: 'hdfc-mid-cap-fund-direct-growth',
-    name: 'HDFC Mid Cap Fund Direct Growth',
-    category: 'Mid Cap Equity',
-    aliases: ['hdfc mid cap', 'hdfc midcap', 'mid cap fund', 'midcap fund'],
+  'https://groww.in/mutual-funds/uti-equity-fund-direct-growth': {
+    extraAliases: ['uti flexi cap', 'uti equity fund'],
   },
-  'https://groww.in/mutual-funds/hdfc-short-term-fund-direct-plan-growth': {
-    id: 'hdfc-short-term-fund-direct-plan-growth',
-    name: 'HDFC Short Term Fund Direct Plan Growth',
-    category: 'Short-Term Debt',
-    aliases: ['hdfc short term', 'short term fund', 'short term debt'],
+  'https://groww.in/mutual-funds/parag-parikh-long-term-value-fund-direct-growth': {
+    extraAliases: ['parag parikh flexi cap', 'ppfas', 'parag parikh'],
   },
-  'https://groww.in/mutual-funds/hdfc-large-cap-fund-direct-growth': {
-    id: 'hdfc-large-cap-fund-direct-growth',
-    name: 'HDFC Large Cap Fund Direct Growth',
-    category: 'Large Cap Equity',
-    aliases: ['hdfc large cap', 'large cap fund', 'hdfc top 100'],
+  'https://groww.in/mutual-funds/birla-sun-life-new-millennium-direct-growth': {
+    extraAliases: ['aditya birla sun life digital india', 'absl digital india'],
+  },
+  'https://groww.in/mutual-funds/birla-sun-life-short-term-fund-direct-growth': {
+    extraAliases: ['aditya birla sun life corporate bond', 'absl corporate bond'],
+  },
+  'https://groww.in/mutual-funds/sbi-it-fund-direct-growth': {
+    extraAliases: ['sbi technology opportunities', 'sbi tech'],
   },
 };
 
+function slugToTitle(slug) {
+  return slug
+    .split('-')
+    .map((w) => {
+      if (['hdfc', 'icici', 'uti', 'sbi', 'elss', 'it', 'psu', 'nifty'].includes(w)) {
+        return w.toUpperCase();
+      }
+      return w.charAt(0).toUpperCase() + w.slice(1);
+    })
+    .join(' ');
+}
+
+function buildAliases(name, slug, extraAliases = []) {
+  const cleanName = String(name || '').toLowerCase();
+  const shortName = cleanName
+    .replace(/\s+direct\s+plan\s+growth/g, '')
+    .replace(/\s+direct\s+growth/g, '')
+    .replace(/\s+fund$/g, '')
+    .trim();
+  const slugWords = slug
+    .replace(/-direct-plan-growth$|-direct-growth$/g, '')
+    .replace(/-/g, ' ')
+    .trim();
+
+  return [
+    ...new Set(
+      [cleanName, shortName, `${shortName} fund`, slugWords, ...extraAliases]
+        .map((s) => s.trim().toLowerCase())
+        .filter((s) => s.length >= 3)
+    ),
+  ];
+}
+
 /**
- * Reads and validates the 5 predefined Groww URLs from data/funds_url.txt.
- * Enforces the strict 5-URL allowlist (EC-001, EC-002).
+ * Reads and validates all Groww mutual fund URLs from data/funds_url.txt.
+ * Supports optional descriptive label lines immediately preceding each URL.
  */
 export async function loadAllowedFundUrls(filePath = ENV.FUNDS_URL_FILE) {
   let raw;
@@ -56,28 +73,47 @@ export async function loadAllowedFundUrls(filePath = ENV.FUNDS_URL_FILE) {
     throw new Error(`Unable to read funds URL file at ${filePath}: ${err.message}`);
   }
 
-  const urls = raw
+  const lines = raw
     .split(/\r?\n/)
     .map((line) => line.trim())
     .filter(Boolean);
 
-  if (urls.length === 0) {
-    throw new Error(`No URLs found in ${filePath}`);
-  }
-
+  const seenUrls = new Set();
   const validated = [];
-  for (const url of urls) {
-    const meta = ALLOWED_FUND_META[url];
-    if (!meta) {
-      throw new Error(`Unauthorized or unrecognized URL in ${filePath}: ${url}`);
+  let pendingLabel = null;
+
+  for (const line of lines) {
+    if (/^https?:\/\//i.test(line)) {
+      if (!line.startsWith('https://groww.in/mutual-funds/')) {
+        throw new Error(`Unauthorized non-Groww URL in ${filePath}: ${line}`);
+      }
+      if (seenUrls.has(line)) {
+        pendingLabel = null;
+        continue;
+      }
+      seenUrls.add(line);
+
+      const slug = line.replace('https://groww.in/mutual-funds/', '').replace(/\/+$/, '');
+      const override = FUND_OVERRIDES[line] || {};
+      const id = override.id || slug;
+      const name = override.name || pendingLabel || slugToTitle(slug);
+      const aliases = buildAliases(name, slug, override.extraAliases || []);
+
+      validated.push({
+        sourceUrl: line,
+        id,
+        name,
+        category: override.category || null,
+        aliases,
+      });
+      pendingLabel = null;
+    } else {
+      pendingLabel = line;
     }
-    validated.push({ sourceUrl: url, ...meta });
   }
 
-  if (validated.length !== 5) {
-    throw new Error(
-      `Expected exactly 5 approved Groww URLs in ${filePath}, found ${validated.length}`
-    );
+  if (validated.length === 0) {
+    throw new Error(`No Groww mutual fund URLs found in ${filePath}`);
   }
 
   return validated;

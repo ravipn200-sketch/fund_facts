@@ -18,7 +18,7 @@ function getGroqClient() {
 const SYSTEM_PROMPT = `You are FundFacts, a factual mutual fund information assistant for beginners.
 
 STRICT RULES:
-1. Answer ONLY using the provided CONTEXT from the five predefined Groww mutual fund pages.
+1. Answer ONLY using the provided CONTEXT from the loaded Groww mutual fund pages.
 2. Never invent, estimate, or extrapolate any numbers, dates, managers, or facts.
 3. Never treat missing information as zero. If the requested information is missing or says "Not available on the fund page." in the context, respond with: "Not available on the fund page."
 4. Use simple, beginner-friendly language and explain financial terms briefly when helpful.
@@ -47,7 +47,7 @@ export async function generateGroundedAnswer({ question, chunks }) {
     const completion = await client.chat.completions.create({
       model: ENV.GROQ_MODEL,
       temperature: 0.1,
-      max_tokens: 600,
+      max_tokens: 1000,
       messages: [
         { role: 'system', content: SYSTEM_PROMPT },
         { role: 'user', content: userPrompt },

@@ -1,7 +1,9 @@
 import React from 'react';
+import { motion } from 'framer-motion';
 
 const NAV_ITEMS = [
-  { id: 'dashboard', label: 'Dashboard & Funds', icon: 'dashboard' },
+  { id: 'dashboard', label: 'Dashboard', icon: 'dashboard' },
+  { id: 'funds', label: 'Funds', icon: 'account_balance' },
   { id: 'factbot', label: 'FactBot Studio', icon: 'smart_toy' },
   { id: 'compare', label: 'Compare Matrix', icon: 'compare_arrows' },
 ];
@@ -33,26 +35,34 @@ export function Navbar({ activePage = 'dashboard', onNavigate }) {
                   key={item.id}
                   type="button"
                   onClick={() => onNavigate(item.id)}
-                  className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg font-label text-sm font-semibold transition-colors cursor-pointer ${
+                  className={`relative inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg font-label text-sm font-semibold transition-colors cursor-pointer ${
                     isActive
-                      ? 'bg-primary text-white shadow-sm'
-                      : 'text-white/90 bg-white/10 hover:bg-white/20 hover:text-white'
+                      ? 'text-white'
+                      : 'text-white/85 hover:text-white'
                   }`}
                 >
-                  <span className="material-symbols-outlined text-base" aria-hidden="true">
+                  {isActive && (
+                    <motion.span
+                      layoutId="active-nav-pill"
+                      transition={{ type: 'spring', stiffness: 360, damping: 30 }}
+                      className="absolute inset-0 rounded-lg bg-primary shadow-[0_0_16px_rgba(0,210,106,0.45)]"
+                    />
+                  )}
+                  <span className="relative z-10 material-symbols-outlined text-base" aria-hidden="true">
                     {item.icon}
                   </span>
-                  {item.label}
+                  <span className="relative z-10">{item.label}</span>
                 </button>
               );
             })}
           </nav>
         </div>
 
-        <div className="flex items-center gap-2 flex-wrap justify-end">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary-container text-on-primary-container border border-primary/20 font-label text-xs font-medium">
+        <div className="flex items-center gap-2 shrink-0">
+          <span className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-full bg-primary-container text-on-primary-container border border-primary/20 font-label text-[11px] sm:text-xs font-medium">
             <span className="w-2 h-2 rounded-full bg-deep-emerald inline-block" aria-hidden="true" />
-            Daily Synced via Groww
+            <span className="hidden sm:inline">Daily Synced via Groww</span>
+            <span className="sm:hidden">Live Groww Sync</span>
           </span>
         </div>
       </div>
@@ -60,7 +70,7 @@ export function Navbar({ activePage = 'dashboard', onNavigate }) {
       {/* Mobile navigation bar */}
       <nav
         aria-label="Mobile navigation"
-        className="flex md:hidden border-t border-outline-variant px-4 py-2 gap-1.5 bg-surface-container-low overflow-x-auto"
+        className="flex md:hidden border-t border-outline-variant px-3 py-2 gap-1.5 bg-surface-container-low overflow-x-auto"
       >
         {NAV_ITEMS.map((item) => {
           const isActive = activePage === item.id;
@@ -69,16 +79,21 @@ export function Navbar({ activePage = 'dashboard', onNavigate }) {
               key={item.id}
               type="button"
               onClick={() => onNavigate(item.id)}
-              className={`flex-1 whitespace-nowrap inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg font-label text-xs font-semibold transition-colors cursor-pointer ${
-                isActive
-                  ? 'bg-primary text-on-primary'
-                  : 'bg-surface-container-lowest text-on-surface-variant border border-outline-variant'
+              className={`relative flex-1 min-h-[40px] whitespace-nowrap inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg font-label text-xs font-semibold transition-colors cursor-pointer ${
+                isActive ? 'text-white' : 'text-on-surface-variant'
               }`}
             >
-              <span className="material-symbols-outlined text-sm" aria-hidden="true">
+              {isActive && (
+                <motion.span
+                  layoutId="active-nav-pill-mobile"
+                  transition={{ type: 'spring', stiffness: 360, damping: 30 }}
+                  className="absolute inset-0 rounded-lg bg-primary shadow-[0_0_12px_rgba(0,210,106,0.35)]"
+                />
+              )}
+              <span className="relative z-10 material-symbols-outlined text-sm" aria-hidden="true">
                 {item.icon}
               </span>
-              {item.label}
+              <span className="relative z-10">{item.label}</span>
             </button>
           );
         })}

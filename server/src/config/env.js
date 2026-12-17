@@ -16,6 +16,7 @@ export const ENV = {
   GROQ_API_KEY: process.env.GROQ_API_KEY || '',
   GROQ_MODEL: process.env.GROQ_MODEL || 'openai/gpt-oss-20b',
   CRON_SCHEDULE: process.env.CRON_SCHEDULE || '0 6 * * *',
+  NAV_EVENING_CRON_SCHEDULE: process.env.NAV_EVENING_CRON_SCHEDULE || '*/30 18-23 * * 1-5',
   CRON_TIMEZONE: process.env.CRON_TIMEZONE || 'Asia/Kolkata',
   FUNDS_URL_FILE: path.resolve(
     SERVER_ROOT,

@@ -22,11 +22,15 @@ export function chunkFundRecord(fund) {
 
   const returnsObj = fund.historicalReturns;
   const returnsText = returnsObj
-    ? `1Y: ${formatOrMissing(returnsObj['1Y'])}, 3Y: ${formatOrMissing(
-        returnsObj['3Y']
-      )}, 5Y: ${formatOrMissing(returnsObj['5Y'])}, Since Launch: ${formatOrMissing(
-        returnsObj.sinceLaunch
-      )}`
+    ? `1D: ${formatOrMissing(returnsObj['1D'])}, 1W: ${formatOrMissing(
+        returnsObj['1W']
+      )}, 1M: ${formatOrMissing(returnsObj['1M'])}, 3M: ${formatOrMissing(
+        returnsObj['3M']
+      )}, 6M: ${formatOrMissing(returnsObj['6M'])}, 1Y: ${formatOrMissing(
+        returnsObj['1Y']
+      )}, 3Y: ${formatOrMissing(returnsObj['3Y'])}, 5Y: ${formatOrMissing(
+        returnsObj['5Y']
+      )}, Since Launch: ${formatOrMissing(returnsObj.sinceLaunch)}`
     : MISSING_TEXT;
 
   const minSip = formatOrMissing(fund.minimumInvestment?.sip);
@@ -54,7 +58,9 @@ export function chunkFundRecord(fund) {
         `Fund Name: ${fund.name}`,
         `Category: ${formatOrMissing(fund.category)}`,
         `NAV: ${formatOrMissing(fund.nav)}`,
+        `Daily NAV Change: ${formatOrMissing(fund.dailyNavChange)}`,
         `NAV Date: ${formatOrMissing(fund.navDate)}`,
+        `ISIN: ${formatOrMissing(fund.otherDetails?.isin)}`,
       ].join('\n'),
     },
     {

@@ -9,6 +9,8 @@ const HTTP_HEADERS = {
   'Accept-Language': 'en-US,en;q=0.9',
 };
 
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
 const toNullableString = (val) => {
   if (val === undefined || val === null) return null;
   const str = String(val).trim();
@@ -33,9 +35,10 @@ function formatNav(navVal) {
   return `₹${num}`;
 }
 
-function formatPercent(val) {
+function formatPercent(val, { signed = false } = {}) {
   const num = toNullableNumber(val);
   if (num === null) return null;
+  if (signed && num > 0) return `+${num}%`;
   return `${num}%`;
 }
 
@@ -51,25 +54,28 @@ function extractFundManagers(mf) {
   return toNullableString(mf.fund_manager);
 }
 
+/**
+ * Extracts all available return periods (1D, 1W, 1M, 3M, 6M, 1Y, 3Y, 5Y, sinceLaunch).
+ */
 function extractHistoricalReturns(mf) {
-  const stats = Array.isArray(mf.return_stats) && mf.return_stats.length > 0
-    ? mf.return_stats[0]
-    : null;
+  const stats =
+    Array.isArray(mf.return_stats) && mf.return_stats.length > 0 ? mf.return_stats[0] : null;
   const simple = mf.simple_return || null;
 
-  const r1y = formatPercent(stats?.return1y ?? simple?.return1y);
-  const r3y = formatPercent(stats?.return3y ?? simple?.return3y);
-  const r5y = formatPercent(stats?.return5y ?? simple?.return5y);
-  const rAll = formatPercent(stats?.return_since_created ?? simple?.return_since_created);
-
-  if (!r1y && !r3y && !r5y && !rAll) return null;
-
-  return {
-    '1Y': r1y,
-    '3Y': r3y,
-    '5Y': r5y,
-    sinceLaunch: rAll,
+  const returns = {
+    '1D': formatPercent(simple?.return1d ?? stats?.return1d),
+    '1W': formatPercent(simple?.return1w ?? stats?.return1w),
+    '1M': formatPercent(simple?.return1m ?? stats?.return1m),
+    '3M': formatPercent(simple?.return3m ?? stats?.return3m),
+    '6M': formatPercent(simple?.return6m ?? stats?.return6m),
+    '1Y': formatPercent(stats?.return1y ?? simple?.return1y),
+    '3Y': formatPercent(stats?.return3y ?? simple?.return3y),
+    '5Y': formatPercent(stats?.return5y ?? simple?.return5y),
+    sinceLaunch: formatPercent(stats?.return_since_created ?? simple?.return_since_created),
   };
+
+  const hasAny = Object.values(returns).some((v) => v !== null);
+  return hasAny ? returns : null;
 }
 
 function extractMajorHoldings(mf, limit = 10) {
@@ -85,6 +91,12 @@ function extractMajorHoldings(mf, limit = 10) {
     .filter((h) => h.company !== null);
 
   return holdings.length > 0 ? holdings : null;
+}
+
+function isRetryableError(err) {
+  const status = err?.response?.status;
+  if (status === 404 || status === 403 || status === 400) return false;
+  return status === 429 || (status >= 500 && status < 600) || !status;
 }
 
 /**
@@ -118,22 +130,36 @@ export async function scrapeSingleFund(fundMeta) {
   }
 
   const returnStat0 = Array.isArray(mf.return_stats) ? mf.return_stats[0] : null;
+  const simple = mf.simple_return || null;
   const holdingsDate =
     Array.isArray(mf.holdings) && mf.holdings[0]?.portfolio_date
       ? String(mf.holdings[0].portfolio_date).slice(0, 10)
       : null;
 
+  const category =
+    toNullableString(mf.sub_category) ||
+    toNullableString(mf.category_info?.sub_type) ||
+    toNullableString(mf.category) ||
+    fundMeta.category ||
+    'Mutual Fund';
+
+  const dailyNavChangeNumeric = toNullableNumber(simple?.return1d ?? returnStat0?.return1d);
+
   return {
     id: fundMeta.id,
     name: toNullableString(mf.scheme_name) || fundMeta.name,
     aliases: fundMeta.aliases,
-    category: fundMeta.category,
+    category,
     sourceUrl: fundMeta.sourceUrl,
     retrievalTimestamp,
+    lastSuccessfulRetrievalAt: retrievalTimestamp,
+    lastAttemptedRetrievalAt: retrievalTimestamp,
     isStale: false,
     nav: formatNav(mf.nav),
     navNumeric: toNullableNumber(mf.nav),
     navDate: toNullableString(mf.nav_date),
+    dailyNavChange: formatPercent(dailyNavChangeNumeric, { signed: true }),
+    dailyNavChangeNumeric,
     aum: formatCurrencyCr(mf.aum ?? returnStat0?.aum),
     aumNumericCr: toNullableNumber(mf.aum ?? returnStat0?.aum),
     expenseRatio: formatPercent(mf.expense_ratio),
@@ -144,39 +170,90 @@ export async function scrapeSingleFund(fundMeta) {
     historicalReturns: extractHistoricalReturns(mf),
     riskometer: toNullableString(returnStat0?.risk || mf.nfo_risk),
     minimumInvestment: {
-      sip: toNullableNumber(mf.min_sip_investment) !== null
-        ? `₹${toNullableNumber(mf.min_sip_investment)}`
-        : null,
-      lumpsum: toNullableNumber(mf.min_investment_amount) !== null
-        ? `₹${toNullableNumber(mf.min_investment_amount)}`
-        : null,
+      sip:
+        toNullableNumber(mf.min_sip_investment) !== null
+          ? `₹${toNullableNumber(mf.min_sip_investment)}`
+          : null,
+      lumpsum:
+        toNullableNumber(mf.min_investment_amount) !== null
+          ? `₹${toNullableNumber(mf.min_investment_amount)}`
+          : null,
     },
     investmentObjective: toNullableString(mf.description),
     taxInformation: toNullableString(mf.category_info?.tax_impact),
     majorHoldings: extractMajorHoldings(mf),
     holdingsDate,
+    otherDetails: {
+      isin: toNullableString(mf.isin),
+      schemeCode: toNullableString(mf.scheme_code),
+      fundHouse: toNullableString(mf.fund_house || mf.amc),
+      launchDate: toNullableString(mf.launch_date),
+      planType: toNullableString(mf.plan_type),
+      stampDuty: toNullableString(mf.stamp_duty),
+      lockIn: toNullableString(mf.lock_in),
+      portfolioTurnover: toNullableString(mf.portfolio_turnover),
+      growwRating: toNullableNumber(mf.groww_rating),
+      crisilRating: toNullableString(mf.crisil_rating),
+    },
   };
 }
 
 /**
- * Scrapes all 5 predefined Groww URLs from data/funds_url.txt.
- * Supports partial failures gracefully by returning per-fund results and errors (EC-006).
+ * Wraps scrapeSingleFund with exponential backoff for transient errors & rate limits.
  */
-export async function scrapeAllFunds() {
+export async function scrapeSingleFundWithRetry(
+  fundMeta,
+  { maxRetries = 2, baseDelayMs = 800, fetcher = scrapeSingleFund } = {}
+) {
+  let attempt = 0;
+  while (true) {
+    try {
+      return await fetcher(fundMeta);
+    } catch (err) {
+      if (attempt >= maxRetries || !isRetryableError(err)) {
+        throw err;
+      }
+      const waitMs = baseDelayMs * Math.pow(2, attempt);
+      attempt += 1;
+      await sleep(waitMs);
+    }
+  }
+}
+
+/**
+ * Scrapes all approved Groww URLs from data/funds_url.txt with bounded concurrency
+ * and polite delays between batches to respect Groww rate limits.
+ */
+export async function scrapeAllFunds({ concurrency = 4, batchDelayMs = 250, fetcher } = {}) {
   const fundMetaList = await loadAllowedFundUrls();
   const results = [];
   const errors = [];
 
-  for (const meta of fundMetaList) {
-    try {
-      const record = await scrapeSingleFund(meta);
-      results.push(record);
-    } catch (err) {
-      errors.push({
-        id: meta.id,
-        sourceUrl: meta.sourceUrl,
-        error: err.message,
-      });
+  for (let i = 0; i < fundMetaList.length; i += concurrency) {
+    const batch = fundMetaList.slice(i, i + concurrency);
+    const settled = await Promise.allSettled(
+      batch.map(async (meta) => ({
+        meta,
+        record: await scrapeSingleFundWithRetry(meta, { fetcher }),
+      }))
+    );
+
+    settled.forEach((outcome, idx) => {
+      const meta = batch[idx];
+      if (outcome.status === 'fulfilled') {
+        results.push(outcome.value.record);
+      } else {
+        errors.push({
+          id: meta.id,
+          sourceUrl: meta.sourceUrl,
+          error: outcome.reason?.message || 'Unknown scrape error',
+          timestamp: new Date().toISOString(),
+        });
+      }
+    });
+
+    if (i + concurrency < fundMetaList.length && batchDelayMs > 0) {
+      await sleep(batchDelayMs);
     }
   }
 

@@ -17,9 +17,12 @@ export function createFundsRouter({ getStore }) {
       category: f.category,
       sourceUrl: f.sourceUrl,
       retrievalTimestamp: f.retrievalTimestamp,
+      lastSuccessfulRetrievalAt: f.lastSuccessfulRetrievalAt || f.retrievalTimestamp,
+      lastAttemptedRetrievalAt: f.lastAttemptedRetrievalAt || f.retrievalTimestamp,
       isStale: Boolean(f.isStale),
       nav: f.nav,
       navDate: f.navDate,
+      dailyNavChange: f.dailyNavChange || null,
       aum: f.aum,
       expenseRatio: f.expenseRatio,
       exitLoad: f.exitLoad,
@@ -28,10 +31,13 @@ export function createFundsRouter({ getStore }) {
       riskometer: f.riskometer,
       historicalReturns: f.historicalReturns,
       minimumInvestment: f.minimumInvestment,
+      parameterStatus: f.parameterStatus || null,
+      recentChangesCount: Array.isArray(f.changeLog) ? f.changeLog.length : 0,
     }));
 
     return res.json({
       lastUpdated: store.lastUpdated,
+      lastAttemptedAt: store.lastAttemptedAt || store.lastUpdated,
       funds,
     });
   });

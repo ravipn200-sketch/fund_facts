@@ -3,6 +3,7 @@ import express from 'express';
 import cors from 'cors';
 import { ENV } from './config/env.js';
 import { isStoreStale, loadStore } from './data/store.js';
+import { getSchedulerStatus } from './scraper/scheduler.js';
 import { createFundsRouter } from './routes/funds.js';
 import { createChatRouter } from './routes/chat.js';
 
@@ -19,10 +20,12 @@ export function createApp({ retriever, getStore = () => loadStore(), answerGener
   app.get('/api/health', async (_req, res) => {
     const store = await getStore();
     res.json({
-      status: store?.funds?.length === 5 ? 'ok' : 'initializing',
+      status: store?.funds?.length > 0 ? 'ok' : 'initializing',
       fundCount: store?.funds?.length || 0,
       lastUpdated: store?.lastUpdated || null,
-      isStale: isStoreStale(store),
+      lastAttemptedAt: store?.lastAttemptedAt || null,
+      isStale: isStoreStale(store, { expectedCount: store?.funds?.length || 1 }),
+      scheduler: getSchedulerStatus(),
     });
   });
 

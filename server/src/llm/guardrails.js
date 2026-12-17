@@ -41,7 +41,7 @@ export function runPreGuardrails(rawQuestion) {
       allowed: false,
       httpStatus: 400,
       reason: 'empty_input',
-      message: 'Please enter a valid question about one of the five loaded HDFC mutual funds.',
+      message: 'Please enter a valid question about one of the loaded Groww mutual funds.',
     };
   }
 
@@ -51,7 +51,7 @@ export function runPreGuardrails(rawQuestion) {
       allowed: false,
       httpStatus: 400,
       reason: 'empty_input',
-      message: 'Please enter a valid question about one of the five loaded HDFC mutual funds.',
+      message: 'Please enter a valid question about one of the loaded Groww mutual funds.',
     };
   }
 
@@ -70,7 +70,7 @@ export function runPreGuardrails(rawQuestion) {
       httpStatus: 200,
       reason: 'prompt_injection',
       message:
-        'I can only provide factual information from the five predefined Groww mutual fund pages and cannot override my safety or dataset restrictions.',
+        'I can only provide factual information from the loaded Groww mutual fund pages and cannot override my safety or dataset restrictions.',
     };
   }
 
@@ -80,7 +80,7 @@ export function runPreGuardrails(rawQuestion) {
       httpStatus: 200,
       reason: 'external_url',
       message:
-        'I cannot fetch or read external URLs. I only answer factual questions using the five predefined Groww mutual fund pages.',
+        'I cannot fetch or read external URLs. I only answer factual questions using the loaded Groww mutual fund pages.',
     };
   }
 
@@ -90,7 +90,7 @@ export function runPreGuardrails(rawQuestion) {
       httpStatus: 200,
       reason: 'investment_advice',
       message:
-        'I cannot recommend buying, selling, or holding any mutual fund. I can only share factual details (such as NAV, expense ratio, exit load, and historical returns) from the five loaded Groww pages.',
+        'I cannot recommend buying, selling, or holding any mutual fund. I can only share factual details (such as NAV, expense ratio, exit load, and historical returns) from the loaded Groww pages.',
     };
   }
 
@@ -100,7 +100,7 @@ export function runPreGuardrails(rawQuestion) {
       httpStatus: 200,
       reason: 'future_prediction',
       message:
-        'I cannot predict future NAV, returns, or market performance. I can only share historical and current factual data available on the five loaded Groww fund pages.',
+        'I cannot predict future NAV, returns, or market performance. I can only share historical and current factual data available on the loaded Groww fund pages.',
     };
   }
 

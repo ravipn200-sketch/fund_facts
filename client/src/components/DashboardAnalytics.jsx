@@ -1,4 +1,6 @@
 import React, { useMemo, useState } from 'react';
+import { motion } from 'framer-motion';
+import { Tilt3DCard } from './Tilt3DCard.jsx';
 
 const DONUT_COLORS = ['#10B981', '#3B82F6', '#8B5CF6', '#F59E0B', '#06B6D4'];
 
@@ -44,15 +46,19 @@ export function DashboardAnalytics({ funds = [], lastUpdated }) {
 
     const totalAum = funds.reduce((sum, f) => sum + parseAum(f.aum), 0);
 
+    const staleCount = funds.filter((f) => f.isStale).length;
+
     return {
       lowestExpense: withExpense[0] || null,
       highest1Y: with1Y[0] || null,
       totalAum,
-      syncDate: lastUpdated
-        ? new Date(lastUpdated).toLocaleDateString('en-IN', {
+      staleCount,
+      syncTime: lastUpdated
+        ? new Date(lastUpdated).toLocaleString('en-IN', {
             day: '2-digit',
             month: 'short',
-            year: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit',
           })
         : 'Syncing...',
       navDate: funds[0]?.navDate || 'N/A',
@@ -60,21 +66,41 @@ export function DashboardAnalytics({ funds = [], lastUpdated }) {
   }, [funds, lastUpdated]);
 
   const chartData = useMemo(() => {
-    return funds.map((f) => {
-      const raw = f.historicalReturns?.[returnPeriod] || null;
-      const val = parsePercent(raw);
-      return { id: f.id, name: shortName(f.name), val, raw };
-    });
+    return funds
+      .map((f) => {
+        const raw = f.historicalReturns?.[returnPeriod] || null;
+        const val = parsePercent(raw);
+        return { id: f.id, name: shortName(f.name), val, raw };
+      })
+      .sort((a, b) => (b.val ?? -999) - (a.val ?? -999))
+      .slice(0, 8);
   }, [funds, returnPeriod]);
 
   const maxReturn = Math.max(10, ...chartData.map((d) => Math.abs(d.val || 0)));
 
   const donutSegments = useMemo(() => {
-    const items = funds.map((f, idx) => ({
-      id: f.id,
-      name: shortName(f.name),
-      aumNum: parseAum(f.aum),
-      aumRaw: f.aum || 'N/A',
+    const sorted = funds
+      .map((f) => ({
+        id: f.id,
+        name: shortName(f.name),
+        aumNum: parseAum(f.aum),
+        aumRaw: f.aum || 'N/A',
+      }))
+      .sort((a, b) => b.aumNum - a.aumNum);
+
+    const topItems = sorted.slice(0, 5);
+    const restAum = sorted.slice(5).reduce((s, item) => s + item.aumNum, 0);
+    if (restAum > 0) {
+      topItems.push({
+        id: 'others',
+        name: 'Other Funds',
+        aumNum: restAum,
+        aumRaw: `₹${Math.round(restAum).toLocaleString('en-IN')} Cr`,
+      });
+    }
+
+    const items = topItems.map((item, idx) => ({
+      ...item,
       color: DONUT_COLORS[idx % DONUT_COLORS.length],
     }));
     const total = items.reduce((s, i) => s + i.aumNum, 0) || 1;
@@ -99,67 +125,114 @@ export function DashboardAnalytics({ funds = [], lastUpdated }) {
 
   return (
     <section aria-label="Dashboard Overview" className="flex flex-col gap-6">
-      {/* 4 KPI Summary Cards (FinSight style) */}
+      {/* 4 KPI Summary Cards (3D Tilt + Staggered Entrance) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-surface-container-lowest border border-outline-variant rounded-2xl p-5 flex items-start justify-between gap-3">
-          <div className="flex flex-col gap-1.5">
-            <span className="font-label text-xs text-on-surface-variant">Combined AUM (5 Funds)</span>
-            <span className="font-mono text-2xl font-semibold text-on-surface tabular-nums">
-              ₹{Math.round(kpis.totalAum).toLocaleString('en-IN')} Cr
-            </span>
-            <span className="font-label text-xs text-on-primary-container">
-              Source: Groww verified
-            </span>
-          </div>
-          <div className="w-10 h-10 rounded-xl bg-primary-container/60 border border-primary/20 flex items-center justify-center text-primary shrink-0">
-            <span className="material-symbols-outlined text-xl">account_balance_wallet</span>
-          </div>
-        </div>
+        <motion.div
+          initial={{ opacity: 0, y: 18 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.4, delay: 0.05 }}
+        >
+          <Tilt3DCard maxTilt={5}>
+            <div className="bg-surface-container-lowest border border-outline-variant rounded-2xl p-5 flex items-start justify-between gap-3 hover:border-primary/50 transition-colors">
+              <div className="flex flex-col gap-1.5">
+                <span className="font-label text-xs text-on-surface-variant">
+                  Combined AUM
+                </span>
+                <span className="font-mono text-2xl font-semibold text-on-surface tabular-nums">
+                  ₹{Math.round(kpis.totalAum).toLocaleString('en-IN')} Cr
+                </span>
+                <span className="font-label text-xs text-on-primary-container">
+                  Source: Groww verified
+                </span>
+              </div>
+              <div className="w-10 h-10 rounded-xl bg-primary-container/60 border border-primary/20 flex items-center justify-center text-primary shrink-0">
+                <span className="material-symbols-outlined text-xl">account_balance_wallet</span>
+              </div>
+            </div>
+          </Tilt3DCard>
+        </motion.div>
 
-        <div className="bg-surface-container-lowest border border-outline-variant rounded-2xl p-5 flex items-start justify-between gap-3">
-          <div className="flex flex-col gap-1.5">
-            <span className="font-label text-xs text-on-surface-variant">Lowest Expense Ratio</span>
-            <span className="font-mono text-2xl font-semibold text-on-surface tabular-nums">
-              {kpis.lowestExpense ? kpis.lowestExpense.raw : 'N/A'}
-            </span>
-            <span className="font-label text-xs text-on-primary-container truncate max-w-[180px]">
-              {kpis.lowestExpense ? kpis.lowestExpense.name : '—'}
-            </span>
-          </div>
-          <div className="w-10 h-10 rounded-xl bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-blue-400 shrink-0">
-            <span className="material-symbols-outlined text-xl">percent</span>
-          </div>
-        </div>
+        <motion.div
+          initial={{ opacity: 0, y: 18 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.4, delay: 0.1 }}
+        >
+          <Tilt3DCard maxTilt={5}>
+            <div className="bg-surface-container-lowest border border-outline-variant rounded-2xl p-5 flex items-start justify-between gap-3 hover:border-primary/50 transition-colors">
+              <div className="flex flex-col gap-1.5">
+                <span className="font-label text-xs text-on-surface-variant">Lowest Expense Ratio</span>
+                <span className="font-mono text-2xl font-semibold text-on-surface tabular-nums">
+                  {kpis.lowestExpense ? kpis.lowestExpense.raw : 'N/A'}
+                </span>
+                <span className="font-label text-xs text-on-primary-container truncate max-w-[180px]">
+                  {kpis.lowestExpense ? kpis.lowestExpense.name : '—'}
+                </span>
+              </div>
+              <div className="w-10 h-10 rounded-xl bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-blue-400 shrink-0">
+                <span className="material-symbols-outlined text-xl">percent</span>
+              </div>
+            </div>
+          </Tilt3DCard>
+        </motion.div>
 
-        <div className="bg-surface-container-lowest border border-outline-variant rounded-2xl p-5 flex items-start justify-between gap-3">
-          <div className="flex flex-col gap-1.5">
-            <span className="font-label text-xs text-on-surface-variant">Top 1Y Historical Return</span>
-            <span className="font-mono text-2xl font-semibold text-on-surface tabular-nums">
-              {kpis.highest1Y ? kpis.highest1Y.raw : 'N/A'}
-            </span>
-            <span className="font-label text-xs text-on-primary-container truncate max-w-[180px]">
-              {kpis.highest1Y ? kpis.highest1Y.name : '—'}
-            </span>
-          </div>
-          <div className="w-10 h-10 rounded-xl bg-purple-500/10 border border-purple-500/20 flex items-center justify-center text-purple-400 shrink-0">
-            <span className="material-symbols-outlined text-xl">trending_up</span>
-          </div>
-        </div>
+        <motion.div
+          initial={{ opacity: 0, y: 18 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.4, delay: 0.15 }}
+        >
+          <Tilt3DCard maxTilt={5}>
+            <div className="bg-surface-container-lowest border border-outline-variant rounded-2xl p-5 flex items-start justify-between gap-3 hover:border-primary/50 transition-colors">
+              <div className="flex flex-col gap-1.5">
+                <span className="font-label text-xs text-on-surface-variant">Top 1Y Historical Return</span>
+                <span className="font-mono text-2xl font-semibold text-on-surface tabular-nums">
+                  {kpis.highest1Y ? kpis.highest1Y.raw : 'N/A'}
+                </span>
+                <span className="font-label text-xs text-on-primary-container truncate max-w-[180px]">
+                  {kpis.highest1Y ? kpis.highest1Y.name : '—'}
+                </span>
+              </div>
+              <div className="w-10 h-10 rounded-xl bg-purple-500/10 border border-purple-500/20 flex items-center justify-center text-purple-400 shrink-0">
+                <span className="material-symbols-outlined text-xl">trending_up</span>
+              </div>
+            </div>
+          </Tilt3DCard>
+        </motion.div>
 
-        <div className="bg-surface-container-lowest border border-outline-variant rounded-2xl p-5 flex items-start justify-between gap-3">
-          <div className="flex flex-col gap-1.5">
-            <span className="font-label text-xs text-on-surface-variant">Daily Sync &amp; NAV Date</span>
-            <span className="font-mono text-xl font-semibold text-on-surface tabular-nums">
-              {kpis.navDate}
-            </span>
-            <span className="font-label text-xs text-on-surface-variant">
-              Fetched: {kpis.syncDate}
-            </span>
-          </div>
-          <div className="w-10 h-10 rounded-xl bg-warning-container/60 border border-warning/20 flex items-center justify-center text-warning shrink-0">
-            <span className="material-symbols-outlined text-xl">schedule</span>
-          </div>
-        </div>
+        <motion.div
+          initial={{ opacity: 0, y: 18 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.4, delay: 0.2 }}
+        >
+          <Tilt3DCard maxTilt={5}>
+            <div className="bg-surface-container-lowest border border-outline-variant rounded-2xl p-5 flex items-start justify-between gap-3 hover:border-primary/50 transition-colors">
+              <div className="flex flex-col gap-1.5">
+                <span className="font-label text-xs text-on-surface-variant">Daily Sync &amp; NAV Date</span>
+                <span className="font-mono text-xl font-semibold text-on-surface tabular-nums">
+                  {kpis.navDate}
+                </span>
+                <span className="font-label text-xs text-on-surface-variant flex items-center gap-1.5 flex-wrap">
+                  <span>Refreshed: {kpis.syncTime}</span>
+                  <span
+                    className={`px-1.5 py-0.5 rounded text-[10px] font-semibold ${
+                      kpis.staleCount === 0
+                        ? 'bg-primary-container text-on-primary-container'
+                        : 'bg-warning-container text-on-warning-container'
+                    }`}
+                  >
+                    {kpis.staleCount === 0 ? 'Fresh' : `${kpis.staleCount} Stale`}
+                  </span>
+                </span>
+              </div>
+              <div className="w-10 h-10 rounded-xl bg-warning-container/60 border border-warning/20 flex items-center justify-center text-warning shrink-0">
+                <span className="material-symbols-outlined text-xl">schedule</span>
+              </div>
+            </div>
+          </Tilt3DCard>
+        </motion.div>
       </div>
 
       {/* Analytics Row: Returns Comparison Bar Chart + AUM Donut */}
@@ -171,7 +244,7 @@ export function DashboardAnalytics({ funds = [], lastUpdated }) {
                 Historical Returns Comparison
               </h2>
               <p className="font-body text-xs text-on-surface-variant">
-                Factual returns reported on Groww ({returnPeriod})
+                Top funds by {returnPeriod} returns reported on Groww
               </p>
             </div>
             <div className="flex items-center gap-1 bg-surface-container-low p-1 rounded-xl border border-outline-variant">
@@ -205,9 +278,11 @@ export function DashboardAnalytics({ funds = [], lastUpdated }) {
                   </div>
                   <div className="w-full h-2.5 rounded-full bg-surface-container-low overflow-hidden">
                     {d.val !== null && (
-                      <div
-                        className="h-full rounded-full bg-gradient-to-r from-emerald-600 to-emerald-400 transition-all duration-300"
-                        style={{ width: `${widthPct}%` }}
+                      <motion.div
+                        initial={{ width: 0 }}
+                        animate={{ width: `${widthPct}%` }}
+                        transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+                        className="h-full rounded-full bg-gradient-to-r from-[#00C853] to-[#00FF87] shadow-[0_0_10px_rgba(0,255,135,0.45)]"
                       />
                     )}
                   </div>
@@ -223,7 +298,7 @@ export function DashboardAnalytics({ funds = [], lastUpdated }) {
               AUM Distribution
             </h2>
             <p className="font-body text-xs text-on-surface-variant">
-              Share of Assets Under Management across the 5 funds
+              Share of Assets Under Management across loaded funds
             </p>
           </div>
 
@@ -246,7 +321,7 @@ export function DashboardAnalytics({ funds = [], lastUpdated }) {
               </svg>
               <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
                 <span className="font-mono text-xs font-semibold text-on-surface tabular-nums">
-                  5 Funds
+                  AUM Share
                 </span>
                 <span className="font-label text-[10px] text-on-surface-variant">Total AUM</span>
               </div>

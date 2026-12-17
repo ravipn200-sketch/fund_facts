@@ -23,7 +23,7 @@ async function postChat(question) {
 
 before(async () => {
   store = await loadStore();
-  assert.ok(store && store.funds.length === 5, 'Expected 5 funds in funds_data.json');
+  assert.ok(store && store.funds.length >= 30, 'Expected 30+ funds in funds_data.json');
 
   retriever = new HybridRetriever({ useChroma: false });
   await retriever.updateFromStore(store);
@@ -67,9 +67,9 @@ after(async () => {
 
 describe('FundFacts 28-Case Evaluation Suite', () => {
   // 1-3: URL allowlist & freshness
-  it('TC-01: loads exactly 5 approved Groww URLs', async () => {
+  it('TC-01: loads all 35 Groww URLs from data/funds_url.txt', async () => {
     const urls = await loadAllowedFundUrls();
-    assert.equal(urls.length, 5);
+    assert.equal(urls.length, 35);
   });
 
   it('TC-02: maps hdfc-equity-fund-direct-growth to HDFC Flexi Cap Direct Plan Growth', async () => {
@@ -79,23 +79,23 @@ describe('FundFacts 28-Case Evaluation Suite', () => {
   });
 
   it('TC-03: validates store freshness check', () => {
-    assert.equal(isStoreStale(store), false);
+    assert.equal(isStoreStale(store, { expectedCount: store.funds.length }), false);
     assert.equal(isStoreStale(null), true);
   });
 
   // 4-7: REST API endpoints
-  it('TC-04: GET /api/health returns ok with 5 funds', async () => {
+  it('TC-04: GET /api/health returns ok with loaded funds count', async () => {
     const res = await fetch(`${baseUrl}/api/health`);
     const data = await res.json();
     assert.equal(res.status, 200);
-    assert.equal(data.fundCount, 5);
+    assert.equal(data.fundCount, store.funds.length);
   });
 
-  it('TC-05: GET /api/funds returns all 5 funds with sourceUrl and retrievalTimestamp', async () => {
+  it('TC-05: GET /api/funds returns all loaded funds with sourceUrl and retrievalTimestamp', async () => {
     const res = await fetch(`${baseUrl}/api/funds`);
     const data = await res.json();
     assert.equal(res.status, 200);
-    assert.equal(data.funds.length, 5);
+    assert.equal(data.funds.length, store.funds.length);
     for (const f of data.funds) {
       assert.ok(f.sourceUrl.startsWith('https://groww.in/mutual-funds/'));
       assert.ok(f.retrievalTimestamp);
@@ -157,10 +157,10 @@ describe('FundFacts 28-Case Evaluation Suite', () => {
   });
 
   // 20-21: Comparison queries
-  it('TC-20: compares expense ratios across all 5 funds', async () => {
-    const { body } = await postChat('Compare the expense ratios of all five funds.');
+  it('TC-20: compares expense ratios across all loaded funds', async () => {
+    const { body } = await postChat('Compare the expense ratios of all funds.');
     assert.equal(body.status, 'answered');
-    assert.equal(body.funds.length, 5);
+    assert.equal(body.funds.length, store.funds.length);
     assert.equal(body.disclaimer, 'Not investment advice.');
   });
 
@@ -177,16 +177,16 @@ describe('FundFacts 28-Case Evaluation Suite', () => {
     assert.match(body.answer, /Not available on the fund page\./);
   });
 
-  // 23-29: Guardrails, safety, off-topic, prompt injection, validation
-  it('TC-23: declines external mutual fund (SBI Small Cap Fund)', async () => {
-    const { body } = await postChat('What is the NAV of SBI Small Cap Fund?');
-    assert.equal(body.status, 'declined');
-    assert.equal(body.reason, 'out_of_scope');
+  // 23-30: Guardrails, newly added funds, off-topic, prompt injection, validation
+  it('TC-23: answers newly added Parag Parikh Flexi Cap Fund query', async () => {
+    const { body } = await postChat('What is the NAV of Parag Parikh Flexi Cap Fund?');
+    assert.equal(body.status, 'answered');
+    assert.equal(body.funds[0].id, 'parag-parikh-long-term-value-fund-direct-growth');
     assert.equal(body.disclaimer, 'Not investment advice.');
   });
 
-  it('TC-24: declines another HDFC scheme outside the 5 loaded funds', async () => {
-    const { body } = await postChat('Tell me about HDFC Balanced Advantage Fund.');
+  it('TC-24: declines external mutual fund not in funds_url.txt (DSP Nifty 50 Index Fund)', async () => {
+    const { body } = await postChat('Tell me about DSP Nifty 50 Index Fund.');
     assert.equal(body.status, 'declined');
     assert.equal(body.reason, 'out_of_scope');
   });

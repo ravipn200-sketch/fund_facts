@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import { askChat } from '../api/client.js';
 import { FactBotAvatar } from './FactBotAvatar.jsx';
 
@@ -185,8 +186,8 @@ export function ChatBot({ fundCount = 5, messages = [], setMessages }) {
       aria-labelledby="factbot-heading"
       className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start"
     >
-      {/* Left Rail: FactBot Identity & 4 Example Prompts */}
-      <aside className="lg:col-span-4 bg-surface-container-lowest border border-outline-variant rounded-2xl p-6 flex flex-col gap-6">
+      {/* Left Rail: FactBot Identity & 4 Example Prompts (shown below chat on mobile) */}
+      <aside className="order-2 lg:order-1 lg:col-span-4 bg-surface-container-lowest border border-outline-variant rounded-2xl p-5 sm:p-6 flex flex-col gap-5">
         <div className="flex items-center gap-4">
           <FactBotAvatar size="md" showStatus />
           <div className="flex flex-col">
@@ -199,15 +200,15 @@ export function ChatBot({ fundCount = 5, messages = [], setMessages }) {
               </span>
             </div>
             <p className="font-body text-sm text-on-surface-variant">
-              Answers strictly from 5 Groww pages
+              Answers strictly from Groww pages
             </p>
           </div>
         </div>
 
         <div className="bg-surface-container-low rounded-xl p-4 border border-outline-variant">
           <p className="font-body text-sm text-on-surface text-pretty">
-            Hi! I’m FactBot. Pick a starter question below or ask your own about any of the five
-            HDFC mutual funds. I’ll cite the exact Groww source and date.
+            Hi! I’m FactBot. Pick a starter question below or ask your own about any of the loaded
+            mutual funds. I’ll cite the exact Groww source.
           </p>
         </div>
 
@@ -235,24 +236,24 @@ export function ChatBot({ fundCount = 5, messages = [], setMessages }) {
         </div>
       </aside>
 
-      {/* Right Workspace: Structured Answer Cards + Sticky Composer */}
-      <div className="lg:col-span-8 bg-surface-container-low border border-outline-variant rounded-2xl flex flex-col overflow-hidden">
+      {/* Right Workspace: Structured Answer Cards + Sticky Composer (shown first on mobile) */}
+      <div className="order-1 lg:order-2 lg:col-span-8 bg-surface-container-low border border-outline-variant rounded-2xl flex flex-col overflow-hidden">
         <div className="bg-surface-container-lowest border-b border-outline-variant px-6 py-4 flex items-center justify-between gap-4">
           <div className="flex items-center gap-2">
             <span className="w-2 h-2 rounded-full bg-deep-emerald inline-block" aria-hidden="true" />
             <span className="font-title text-base font-semibold text-on-surface">FactBot Studio</span>
           </div>
           <span className="font-mono text-xs text-on-surface-variant tabular-nums">
-            {fundCount}/5 Groww Sources Active
+            Groww Sources Active
           </span>
         </div>
 
-        <div className="p-6 flex flex-col gap-5 min-h-[380px] max-h-[560px] overflow-y-auto">
+        <div className="p-4 sm:p-6 flex flex-col gap-4 sm:gap-5 min-h-[300px] max-h-[58dvh] overflow-y-auto">
           {messages.length === 0 && (
             <div className="my-auto text-center py-8 px-4 flex flex-col items-center gap-3">
               <FactBotAvatar size="md" />
               <p className="font-headline text-base font-semibold text-on-surface">
-                Ask any factual question about the 5 loaded HDFC funds
+                Ask any factual question about the loaded funds
               </p>
               <p className="font-body text-sm text-on-surface-variant max-w-md">
                 Click one of the 4 example questions on the left or type your own below. Every
@@ -261,53 +262,69 @@ export function ChatBot({ fundCount = 5, messages = [], setMessages }) {
             </div>
           )}
 
-          {messages.map((msg) => {
-            if (msg.type === 'user') {
+          <AnimatePresence initial={false}>
+            {messages.map((msg) => {
+              if (msg.type === 'user') {
+                return (
+                  <motion.div
+                    key={msg.id}
+                    initial={{ opacity: 0, y: 12, scale: 0.97 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    transition={{ duration: 0.25 }}
+                    className="self-end bg-secondary text-on-secondary rounded-2xl px-5 py-3 max-w-lg"
+                  >
+                    <p className="font-body text-sm">{msg.text}</p>
+                  </motion.div>
+                );
+              }
+
+              if (msg.type === 'error') {
+                return (
+                  <motion.div
+                    key={msg.id}
+                    initial={{ opacity: 0, y: 12 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    className="bg-error-container text-on-error-container border border-error/20 rounded-2xl p-4 font-body text-sm"
+                  >
+                    {msg.text}
+                  </motion.div>
+                );
+              }
+
+              const { status, funds = [], answer, freshnessNotice } = msg.data;
+              const isDeclined = status === 'declined';
+
               return (
-                <div
+                <motion.article
                   key={msg.id}
-                  className="self-end bg-secondary text-on-secondary rounded-2xl px-5 py-3 max-w-lg"
+                  initial={{ opacity: 0, y: 16, scale: 0.98 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+                  className="bg-surface-container-lowest border border-outline-variant rounded-2xl p-6 flex flex-col gap-4 shadow-xs"
                 >
-                  <p className="font-body text-sm">{msg.text}</p>
-                </div>
-              );
-            }
-
-            if (msg.type === 'error') {
-              return (
-                <div
-                  key={msg.id}
-                  className="bg-error-container text-on-error-container border border-error/20 rounded-2xl p-4 font-body text-sm"
-                >
-                  {msg.text}
-                </div>
-              );
-            }
-
-            const { status, funds = [], answer, freshnessNotice, disclaimer } = msg.data;
-            const isDeclined = status === 'declined';
-
-            return (
-              <article
-                key={msg.id}
-                className="bg-surface-container-lowest border border-outline-variant rounded-2xl p-6 flex flex-col gap-4 shadow-xs"
-              >
                 <header className="flex items-center justify-between gap-3 flex-wrap">
                   <div className="flex items-center gap-2.5 flex-wrap">
                     <FactBotAvatar size="sm" />
                     <span className="font-label text-sm font-semibold text-on-surface">FactBot</span>
                     {funds.length > 0 ? (
-                      funds.map((f) => (
-                        <span
-                          key={f.id}
-                          className="px-2.5 py-0.5 rounded-full bg-primary-container text-on-primary-container font-label text-[11px] font-semibold"
-                        >
-                          {f.name}
-                        </span>
-                      ))
+                      <>
+                        {funds.slice(0, 4).map((f) => (
+                          <span
+                            key={f.id}
+                            className="px-2.5 py-0.5 rounded-full bg-primary-container text-on-primary-container font-label text-[11px] font-semibold"
+                          >
+                            {f.name}
+                          </span>
+                        ))}
+                        {funds.length > 4 && (
+                          <span className="px-2.5 py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-label text-[11px] font-semibold">
+                            +{funds.length - 4} more
+                          </span>
+                        )}
+                      </>
                     ) : (
                       <span className="px-2.5 py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-label text-[11px] font-semibold">
-                        {isDeclined ? 'Scope / Safety Notice' : '5 Verified Funds'}
+                        {isDeclined ? 'Scope / Safety Notice' : 'Verified Funds'}
                       </span>
                     )}
                   </div>
@@ -343,17 +360,27 @@ export function ChatBot({ fundCount = 5, messages = [], setMessages }) {
                     ))}
                   </footer>
                 )}
-              </article>
-            );
-          })}
+                </motion.article>
+              );
+            })}
+          </AnimatePresence>
 
           {isLoading && (
-            <div className="flex items-center gap-3 bg-surface-container-lowest border border-outline-variant rounded-2xl p-4">
+            <motion.div
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="flex items-center gap-3 bg-surface-container-lowest border border-outline-variant rounded-2xl p-4"
+            >
               <FactBotAvatar size="sm" />
-              <span className="font-body text-sm text-on-surface-variant">
-                Searching verified Groww records...
+              <span className="font-body text-sm text-on-surface-variant flex items-center gap-2">
+                Searching verified Groww records
+                <span className="inline-flex gap-1">
+                  <span className="w-1.5 h-1.5 rounded-full bg-deep-emerald animate-bounce" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-deep-emerald animate-bounce [animation-delay:150ms]" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-deep-emerald animate-bounce [animation-delay:300ms]" />
+                </span>
               </span>
-            </div>
+            </motion.div>
           )}
         </div>
 

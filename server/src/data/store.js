@@ -1,8 +1,15 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { ENV } from '../config/env.js';
+import { mergeFundWithChangeDetection } from './changeDetector.js';
 
 const TWENTY_FOUR_HOURS_MS = 24 * 60 * 60 * 1000;
+
+function getDateKeyInTimezone(dateOrIso, timeZone = ENV.CRON_TIMEZONE || 'Asia/Kolkata') {
+  const d = dateOrIso instanceof Date ? dateOrIso : new Date(dateOrIso);
+  if (Number.isNaN(d.getTime())) return null;
+  return d.toLocaleDateString('en-CA', { timeZone });
+}
 
 /**
  * Reads and validates the persisted funds_data.json store.
@@ -33,49 +40,77 @@ export async function saveStore(data, filePath = ENV.DATA_STORE_FILE) {
 }
 
 /**
- * Merges newly scraped fund records with any existing records so partial scrape
- * failures preserve the last known valid data and mark it stale (EC-006).
+ * Merges newly scraped fund records with any existing records using parameter-level
+ * change detection and historical preservation. Partial scrape failures preserve
+ * the last known valid data, update lastAttemptedRetrievalAt, and log errors.
  */
 export function mergeFundRecords(existingStore, newResults, errors) {
-  const existingMap = new Map(
-    (existingStore?.funds || []).map((fund) => [fund.id, fund])
-  );
-  const errorMap = new Map(errors.map((e) => [e.id, e.error]));
+  const attemptIso = new Date().toISOString();
+  const existingMap = new Map((existingStore?.funds || []).map((fund) => [fund.id, fund]));
+  const errorMap = new Map(errors.map((e) => [e.id, e]));
 
   const mergedMap = new Map(existingMap);
+  let totalChangesDetected = 0;
+
   for (const record of newResults) {
-    mergedMap.set(record.id, { ...record, isStale: false });
+    const existingFund = existingMap.get(record.id) || null;
+    const { mergedFund, changesCount } = mergeFundWithChangeDetection(
+      existingFund,
+      record,
+      record.retrievalTimestamp || attemptIso
+    );
+    totalChangesDetected += changesCount;
+    mergedMap.set(record.id, mergedFund);
   }
 
   for (const [id, fund] of mergedMap.entries()) {
     if (errorMap.has(id)) {
+      const errEntry = errorMap.get(id);
+      const prevFailures = Array.isArray(fund.failureLog) ? fund.failureLog : [];
       mergedMap.set(id, {
         ...fund,
         isStale: true,
-        lastError: errorMap.get(id),
+        lastError: errEntry.error,
+        lastAttemptedRetrievalAt: errEntry.timestamp || attemptIso,
+        failureLog: [
+          ...prevFailures,
+          { error: errEntry.error, timestamp: errEntry.timestamp || attemptIso },
+        ].slice(-20),
       });
     }
   }
 
+  const prevFailureHistory = Array.isArray(existingStore?.failureHistory)
+    ? existingStore.failureHistory
+    : [];
+
   return {
-    lastUpdated: new Date().toISOString(),
+    lastUpdated: newResults.length > 0 ? attemptIso : existingStore?.lastUpdated || attemptIso,
+    lastAttemptedAt: attemptIso,
+    totalChangesDetected,
     funds: Array.from(mergedMap.values()),
     scrapeErrors: errors,
+    failureHistory: [...prevFailureHistory, ...errors].slice(-100),
   };
 }
 
 /**
- * Checks whether the store or a specific record is missing or older than 24h (EC-010, EC-013).
+ * Checks whether the store or a specific record is missing, from a prior calendar day
+ * in Asia/Kolkata, or older than 24h (EC-010, EC-013).
  */
 export function isTimestampStale(timestamp, maxAgeMs = TWENTY_FOUR_HOURS_MS) {
   if (!timestamp) return true;
   const parsedMs = Date.parse(timestamp);
   if (Number.isNaN(parsedMs)) return true;
-  return Date.now() - parsedMs > maxAgeMs;
+  if (Date.now() - parsedMs > maxAgeMs) return true;
+
+  const recordDay = getDateKeyInTimezone(parsedMs);
+  const today = getDateKeyInTimezone(new Date());
+  return recordDay !== today;
 }
 
-export function isStoreStale(store, maxAgeMs = TWENTY_FOUR_HOURS_MS) {
-  if (!store || !Array.isArray(store.funds) || store.funds.length < 5) {
+export function isStoreStale(store, { maxAgeMs = TWENTY_FOUR_HOURS_MS, expectedCount = 5 } = {}) {
+  if (!store || !Array.isArray(store.funds) || store.funds.length < expectedCount) {
     return true;
   }
   if (isTimestampStale(store.lastUpdated, maxAgeMs)) {

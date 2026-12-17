@@ -11,6 +11,7 @@ function shortLabel(name) {
 
 export function ComparePanel({ funds }) {
   const [selectedIds, setSelectedIds] = useState([]);
+  const [filterText, setFilterText] = useState('');
 
   useEffect(() => {
     if (funds.length > 0 && selectedIds.length === 0) {
@@ -44,21 +45,33 @@ export function ComparePanel({ funds }) {
     { label: 'Benchmark Index', getValue: (f) => f.benchmarkIndex, mono: false },
   ];
 
+  const visibleFunds = funds.filter((f) =>
+    f.name.toLowerCase().includes(filterText.trim().toLowerCase())
+  );
+
   return (
     <section id="compare" aria-labelledby="compare-heading" className="flex flex-col gap-6">
       <div className="bg-surface-container-lowest border border-outline-variant rounded-2xl p-6 flex flex-col gap-4">
-        <div className="flex flex-col gap-1">
-          <h2 id="compare-heading" className="font-headline text-2xl sm:text-3xl font-bold text-on-surface">
-            Interactive Fund Comparison Matrix
-          </h2>
-          <p className="font-body text-sm text-on-surface-variant">
-            Select 2 to 5 funds to compare side by side. Missing metrics display as reported on the
-            source page.
-          </p>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex flex-col gap-1">
+            <h2 id="compare-heading" className="font-headline text-2xl sm:text-3xl font-bold text-on-surface">
+              Interactive Fund Comparison Matrix
+            </h2>
+            <p className="font-body text-sm text-on-surface-variant">
+              Select 2 to 5 funds ({selectedIds.length} selected) to compare side by side.
+            </p>
+          </div>
+          <input
+            type="search"
+            value={filterText}
+            onChange={(e) => setFilterText(e.target.value)}
+            placeholder="Filter funds to select..."
+            className="w-full sm:w-64 rounded-xl border border-outline-variant bg-surface-container-low px-3.5 py-2 font-body text-xs text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:outline-none"
+          />
         </div>
 
-        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Select funds to compare">
-          {funds.map((f) => {
+        <div className="flex flex-wrap items-center gap-2 max-h-44 overflow-y-auto pr-1" role="group" aria-label="Select funds to compare">
+          {visibleFunds.map((f) => {
             const active = selectedIds.includes(f.id);
             return (
               <button
@@ -84,7 +97,7 @@ export function ComparePanel({ funds }) {
           <table className="w-full text-left border-collapse">
             <thead className="bg-surface-container-low border-b border-outline-variant">
               <tr>
-                <th scope="col" className="px-5 py-3.5 font-label text-xs font-medium text-on-surface-variant">
+                <th scope="col" className="sticky left-0 z-10 bg-surface-container-low px-4 sm:px-5 py-3.5 font-label text-xs font-medium text-on-surface-variant min-w-[130px]">
                   Metric
                 </th>
                 {comparedFunds.map((f) => (
@@ -97,7 +110,7 @@ export function ComparePanel({ funds }) {
             <tbody className="divide-y divide-outline-variant">
               {rows.map((row) => (
                 <tr key={row.label} className="hover:bg-surface-container-low/50">
-                  <td className="px-5 py-3.5 font-label text-sm font-semibold text-on-surface">
+                  <td className="sticky left-0 z-10 bg-surface-container-lowest px-4 sm:px-5 py-3.5 font-label text-xs sm:text-sm font-semibold text-on-surface border-r border-outline-variant">
                     {row.label}
                   </td>
                   {comparedFunds.map((f) => {
