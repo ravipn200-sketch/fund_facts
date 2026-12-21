@@ -161,12 +161,21 @@ export default function App() {
                 <div className="bg-surface-container-lowest border border-outline-variant rounded-2xl px-6 py-4 flex flex-col gap-4">
                   <div className="flex flex-col md:flex-row md:items-end justify-between gap-3">
                     <div className="flex flex-col gap-1">
-                      <h2
-                        id="funds-heading"
-                        className="font-headline text-2xl sm:text-3xl font-bold text-on-surface"
-                      >
-                        Verified Mutual Funds
-                      </h2>
+                      <div className="flex items-center gap-3 flex-wrap">
+                        <h2
+                          id="funds-heading"
+                          className="font-headline text-2xl sm:text-3xl font-bold text-on-surface"
+                        >
+                          Verified Mutual Funds
+                        </h2>
+                        {!loading && funds.length > 0 && (
+                          <span className="font-mono text-xs font-semibold text-on-primary-container bg-primary-container px-2.5 py-0.5 rounded-full tabular-nums">
+                            {filteredFunds.length === funds.length
+                              ? `${funds.length} funds`
+                              : `${filteredFunds.length} of ${funds.length}`}
+                          </span>
+                        )}
+                      </div>
                       <p className="font-body text-sm text-on-surface-variant">
                         Inspect key metrics or open any fund’s full breakdown sourced directly from
                         Groww.

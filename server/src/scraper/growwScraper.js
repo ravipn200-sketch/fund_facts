@@ -203,7 +203,7 @@ export async function scrapeSingleFund(fundMeta) {
  */
 export async function scrapeSingleFundWithRetry(
   fundMeta,
-  { maxRetries = 2, baseDelayMs = 800, fetcher = scrapeSingleFund } = {}
+  { maxRetries = 3, baseDelayMs = 1500, fetcher = scrapeSingleFund } = {}
 ) {
   let attempt = 0;
   while (true) {
@@ -224,7 +224,7 @@ export async function scrapeSingleFundWithRetry(
  * Scrapes all approved Groww URLs from data/funds_url.txt with bounded concurrency
  * and polite delays between batches to respect Groww rate limits.
  */
-export async function scrapeAllFunds({ concurrency = 4, batchDelayMs = 250, fetcher } = {}) {
+export async function scrapeAllFunds({ concurrency = 2, batchDelayMs = 900, fetcher } = {}) {
   const fundMetaList = await loadAllowedFundUrls();
   const results = [];
   const errors = [];

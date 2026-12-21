@@ -4,6 +4,7 @@ import { ENV } from '../config/env.js';
 import { mergeFundWithChangeDetection } from './changeDetector.js';
 
 const TWENTY_FOUR_HOURS_MS = 24 * 60 * 60 * 1000;
+const SEED_STORE_FILE = new URL('./seed_funds.json', import.meta.url);
 
 function getDateKeyInTimezone(dateOrIso, timeZone = ENV.CRON_TIMEZONE || 'Asia/Kolkata') {
   const d = dateOrIso instanceof Date ? dateOrIso : new Date(dateOrIso);
@@ -13,7 +14,8 @@ function getDateKeyInTimezone(dateOrIso, timeZone = ENV.CRON_TIMEZONE || 'Asia/K
 
 /**
  * Reads and validates the persisted funds_data.json store.
- * Returns null if the file does not exist or is invalid.
+ * Falls back to the bundled seed_funds.json when the default runtime store
+ * does not exist yet (e.g. fresh container / ephemeral Render deploy).
  */
 export async function loadStore(filePath = ENV.DATA_STORE_FILE) {
   try {
@@ -24,6 +26,17 @@ export async function loadStore(filePath = ENV.DATA_STORE_FILE) {
     }
     return parsed;
   } catch {
+    if (filePath === ENV.DATA_STORE_FILE) {
+      try {
+        const seedRaw = await fs.readFile(SEED_STORE_FILE, 'utf-8');
+        const seedParsed = JSON.parse(seedRaw);
+        if (seedParsed && Array.isArray(seedParsed.funds) && seedParsed.funds.length > 0) {
+          return seedParsed;
+        }
+      } catch {
+        // Seed file not available
+      }
+    }
     return null;
   }
 }
