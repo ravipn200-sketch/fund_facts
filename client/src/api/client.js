@@ -26,9 +26,16 @@ export function fetchComparison(fundIds = []) {
   return requestJson(`/compare${query}`);
 }
 
-export function askChat(question) {
+export function askChat(question, language = 'en-IN') {
   return requestJson('/chat', {
     method: 'POST',
-    body: JSON.stringify({ question }),
+    body: JSON.stringify({ question, language }),
+  });
+}
+
+export function askAgent(question, history = [], language = 'en-IN') {
+  return requestJson('/agent', {
+    method: 'POST',
+    body: JSON.stringify({ question, history, language }),
   });
 }

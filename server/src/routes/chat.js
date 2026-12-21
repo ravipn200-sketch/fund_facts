@@ -57,9 +57,10 @@ export function createChatRouter({ retriever, answerGenerator = generateGrounded
     }
 
     try {
-      const answerText = await answerGenerator({ question, chunks });
+      const language = req.body?.language || 'en-IN';
+      const answerText = await answerGenerator({ question, chunks, language });
       const verified = buildVerifiedResponse({ answerText, matchedFunds });
-      return res.json(verified);
+      return res.json({ ...verified, language });
     } catch (err) {
       return res.status(err.statusCode || 500).json({
         status: 'error',

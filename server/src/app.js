@@ -6,8 +6,9 @@ import { isStoreStale, loadStore } from './data/store.js';
 import { getSchedulerStatus } from './scraper/scheduler.js';
 import { createFundsRouter } from './routes/funds.js';
 import { createChatRouter } from './routes/chat.js';
+import { createAgentRouter } from './routes/agent.js';
 
-export function createApp({ retriever, getStore = () => loadStore(), answerGenerator } = {}) {
+export function createApp({ retriever, getStore = () => loadStore(), answerGenerator, agentRunner } = {}) {
   const app = express();
 
   app.use(
@@ -35,6 +36,7 @@ export function createApp({ retriever, getStore = () => loadStore(), answerGener
     return createFundsRouter({ getStore })(req, res, next);
   });
   app.use('/api/chat', createChatRouter({ retriever, answerGenerator }));
+  app.use('/api/agent', createAgentRouter({ getStore, retriever, agentRunner }));
 
   if (fs.existsSync(ENV.CLIENT_DIST_DIR)) {
     app.use(express.static(ENV.CLIENT_DIST_DIR));

@@ -1,5 +1,6 @@
 import Groq from 'groq-sdk';
 import { ENV } from '../config/env.js';
+import { buildLanguageInstruction, resolveLanguage } from './languages.js';
 
 let groqInstance = null;
 
@@ -29,8 +30,9 @@ STRICT RULES:
 /**
  * Generates a grounded natural-language answer using Groq's free-tier model.
  */
-export async function generateGroundedAnswer({ question, chunks }) {
+export async function generateGroundedAnswer({ question, chunks, language = 'en-IN' }) {
   const client = getGroqClient();
+  const resolvedLang = resolveLanguage(language);
 
   const contextBlock = chunks
     .map(
@@ -49,7 +51,10 @@ export async function generateGroundedAnswer({ question, chunks }) {
       temperature: 0.1,
       max_tokens: 1000,
       messages: [
-        { role: 'system', content: SYSTEM_PROMPT },
+        {
+          role: 'system',
+          content: `${SYSTEM_PROMPT}\n\n${buildLanguageInstruction(resolvedLang.code)}`,
+        },
         { role: 'user', content: userPrompt },
       ],
     });

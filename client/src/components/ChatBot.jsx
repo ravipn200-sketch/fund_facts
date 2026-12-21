@@ -1,14 +1,8 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { askChat } from '../api/client.js';
+import { askAgent } from '../api/client.js';
+import { useVoiceAssistant } from '../hooks/useVoiceAssistant.js';
 import { FactBotAvatar } from './FactBotAvatar.jsx';
-
-const EXAMPLE_PROMPTS = [
-  'What is the NAV of HDFC Mid Cap Fund?',
-  'Compare the expense ratios of all five funds.',
-  'Who is the fund manager of HDFC Defence Fund?',
-  'Explain the exit load of HDFC Short Term Fund.',
-];
 
 function formatShortDate(iso) {
   if (!iso) return 'N/A';
@@ -139,20 +133,57 @@ function FormattedAnswer({ text }) {
   return <div className="flex flex-col gap-2">{blocks}</div>;
 }
 
-export function ChatBot({ fundCount = 5, messages = [], setMessages }) {
+export function ChatBot({ fundCount = 35, messages = [], setMessages, onSelectFund }) {
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const scrollContainerRef = useRef(null);
+  const {
+    language,
+    setLanguage,
+    activeLanguage,
+    languages,
+    hasMatchingVoice,
+    isSpeechSupported,
+    isSynthesisSupported,
+    isListening,
+    isSpeaking,
+    autoSpeak,
+    setAutoSpeak,
+    voiceError,
+    liveTranscript,
+    startListening,
+    stopListening,
+    speak,
+    stopSpeaking,
+  } = useVoiceAssistant({ defaultAutoSpeak: true });
 
-  async function submitQuestion(rawQuestion) {
+  useEffect(() => {
+    if (scrollContainerRef.current) {
+      scrollContainerRef.current.scrollTop = scrollContainerRef.current.scrollHeight;
+    }
+  }, [messages, isLoading]);
+
+  function buildHistory(currentMessages) {
+    return currentMessages
+      .filter((m) => m.type === 'user' || (m.type === 'bot' && m.data?.answer))
+      .slice(-10)
+      .map((m) => ({
+        role: m.type === 'user' ? 'user' : 'assistant',
+        content: m.type === 'user' ? m.text : m.data.answer,
+      }));
+  }
+
+  async function submitQuestion(rawQuestion, { fromVoice = false } = {}) {
     const question = rawQuestion.trim();
     if (!question || isLoading) return;
 
+    const history = buildHistory(messages);
     setMessages((prev) => [...prev, { id: `${Date.now()}-q`, type: 'user', text: question }]);
     setInput('');
     setIsLoading(true);
 
     try {
-      const result = await askChat(question);
+      const result = await askAgent(question, history, language);
       setMessages((prev) => [
         ...prev,
         {
@@ -161,18 +192,39 @@ export function ChatBot({ fundCount = 5, messages = [], setMessages }) {
           data: result,
         },
       ]);
+
+      if ((fromVoice || autoSpeak) && result.answer) {
+        speak(result.answer, result.language || language);
+      }
+
+      if (result.status === 'answered' && Array.isArray(result.funds) && result.funds.length === 1) {
+        onSelectFund?.(result.funds[0].id);
+      }
     } catch (err) {
       setMessages((prev) => [
         ...prev,
         {
           id: `${Date.now()}-e`,
           type: 'error',
-          text: err.message || 'Unable to reach FundFacts backend. Please try again.',
+          text: err.message || 'Unable to reach FundFacts Agent. Please try again.',
         },
       ]);
     } finally {
       setIsLoading(false);
     }
+  }
+
+  function handleVoiceToggle() {
+    if (isListening) {
+      stopListening();
+      return;
+    }
+    startListening({
+      onFinalTranscript: (spokenText) => {
+        setInput(spokenText);
+        submitQuestion(spokenText, { fromVoice: true });
+      },
+    });
   }
 
   function handleSubmit(e) {
@@ -196,43 +248,131 @@ export function ChatBot({ fundCount = 5, messages = [], setMessages }) {
                 FactBot
               </h2>
               <span className="px-2.5 py-0.5 rounded-full bg-primary-container text-on-primary-container font-label text-[11px] font-semibold">
-                Source-Locked
+                Interactive Agent
               </span>
             </div>
             <p className="font-body text-sm text-on-surface-variant">
-              Answers strictly from Groww pages
+              Queries project DB &amp; live Groww links
             </p>
           </div>
         </div>
 
         <div className="bg-surface-container-low rounded-xl p-4 border border-outline-variant">
           <p className="font-body text-sm text-on-surface text-pretty">
-            Hi! I’m FactBot. Pick a starter question below or ask your own about any of the loaded
-            mutual funds. I’ll cite the exact Groww source.
+            Hi! I’m the FundFacts Voice &amp; Project Agent. Ask by typing or speaking about this
+            project, the {fundCount} database funds, or live Groww links—asking about a specific fund
+            opens it directly.
           </p>
         </div>
 
-        <div className="flex flex-col gap-2.5">
-          <span className="font-label text-xs font-medium text-on-surface-variant">
-            Try asking FactBot
-          </span>
-          {EXAMPLE_PROMPTS.map((prompt) => (
-            <button
-              key={prompt}
-              type="button"
-              disabled={isLoading}
-              onClick={() => submitQuestion(prompt)}
-              className="text-left bg-surface-container-lowest border border-outline-variant rounded-xl p-3.5 flex items-center justify-between gap-2 transition-colors hover:border-primary hover:bg-primary-container disabled:opacity-50 cursor-pointer"
-            >
-              <span className="font-label text-sm font-semibold text-on-surface">{prompt}</span>
-              <span
-                className="material-symbols-outlined text-base text-on-primary-container shrink-0"
-                aria-hidden="true"
-              >
-                arrow_forward
+        {/* Voice Assistant Controls */}
+        <div className="bg-surface-container-low rounded-xl p-4 border border-outline-variant flex flex-col gap-3">
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-label text-xs font-semibold text-on-surface flex items-center gap-1.5">
+              <span className="material-symbols-outlined text-base text-deep-emerald" aria-hidden="true">
+                graphic_eq
               </span>
+              Voice Assistant
+            </span>
+            {isSynthesisSupported && (
+              <button
+                type="button"
+                onClick={() => {
+                  if (autoSpeak) stopSpeaking();
+                  setAutoSpeak((v) => !v);
+                }}
+                className={`px-2.5 py-0.5 rounded-full font-label text-[11px] font-semibold border transition-colors cursor-pointer ${
+                  autoSpeak
+                    ? 'bg-primary-container text-on-primary-container border-primary/40'
+                    : 'bg-surface-container-lowest text-on-surface-variant border-outline-variant'
+                }`}
+              >
+                {autoSpeak ? 'Auto-Speak: ON' : 'Auto-Speak: OFF'}
+              </button>
+            )}
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <span className="font-label text-[11px] font-medium text-on-surface-variant">
+              Assistant Language (Voice &amp; Replies)
+            </span>
+            <div className="grid grid-cols-3 gap-1.5" role="group" aria-label="Voice assistant language">
+              {languages.map((lang) => {
+                const selected = lang.code === language;
+                return (
+                  <button
+                    key={lang.code}
+                    type="button"
+                    onClick={() => setLanguage(lang.code)}
+                    aria-pressed={selected}
+                    className={`px-2 py-1.5 rounded-lg border font-label text-[11px] font-semibold transition-colors cursor-pointer flex flex-col items-center leading-tight ${
+                      selected
+                        ? 'bg-primary-container text-on-primary-container border-primary/50'
+                        : 'bg-surface-container-lowest text-on-surface-variant border-outline-variant hover:border-primary hover:text-on-surface'
+                    }`}
+                  >
+                    <span>{lang.nativeLabel}</span>
+                    <span className="text-[9px] opacity-75">{lang.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <button
+            type="button"
+            disabled={isLoading || !isSpeechSupported}
+            onClick={handleVoiceToggle}
+            className={`w-full py-3 px-4 rounded-xl font-label text-sm font-semibold flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-50 ${
+              isListening
+                ? 'bg-error text-on-error animate-pulse shadow-lg'
+                : 'bg-primary text-on-primary hover:bg-on-primary-container'
+            }`}
+          >
+            <span className="material-symbols-outlined text-lg" aria-hidden="true">
+              {isListening ? 'mic_off' : 'mic'}
+            </span>
+            <span>
+              {isListening
+                ? activeLanguage.listeningText
+                : `Tap to Speak (${activeLanguage.nativeLabel})`}
+            </span>
+          </button>
+
+          {isSpeaking && (
+            <button
+              type="button"
+              onClick={stopSpeaking}
+              className="w-full py-2 px-3 rounded-xl border border-outline-variant bg-surface-container-lowest hover:border-primary font-label text-xs font-semibold text-on-surface flex items-center justify-center gap-1.5 cursor-pointer"
+            >
+              <span className="material-symbols-outlined text-sm" aria-hidden="true">
+                volume_off
+              </span>
+              Stop Speaking
             </button>
-          ))}
+          )}
+
+          {liveTranscript && (
+            <p className="font-body text-xs text-on-surface-variant italic bg-surface-container-lowest rounded-lg p-2.5 border border-outline-variant">
+              “{liveTranscript}”
+            </p>
+          )}
+
+          {voiceError && (
+            <p className="font-label text-xs text-error">{voiceError}</p>
+          )}
+
+          {!isSpeechSupported && (
+            <p className="font-label text-[11px] text-on-surface-variant">
+              Voice input requires Chrome or Edge. You can still type below and listen to replies.
+            </p>
+          )}
+
+          {isSynthesisSupported && !hasMatchingVoice && language !== 'en-IN' && (
+            <p className="font-label text-[11px] text-on-surface-variant">
+              Note: No built-in {activeLanguage.label} TTS voice detected in this browser. Text replies and voice input still work in {activeLanguage.label}.
+            </p>
+          )}
         </div>
       </aside>
 
@@ -241,14 +381,31 @@ export function ChatBot({ fundCount = 5, messages = [], setMessages }) {
         <div className="bg-surface-container-lowest border-b border-outline-variant px-6 py-4 flex items-center justify-between gap-4">
           <div className="flex items-center gap-2">
             <span className="w-2 h-2 rounded-full bg-deep-emerald inline-block" aria-hidden="true" />
-            <span className="font-title text-base font-semibold text-on-surface">FactBot Studio</span>
+            <span className="font-title text-base font-semibold text-on-surface">
+              FactBot Agent Studio
+            </span>
           </div>
-          <span className="font-mono text-xs text-on-surface-variant tabular-nums">
-            Groww Sources Active
-          </span>
+          <div className="flex items-center gap-3">
+            <span className="font-mono text-xs text-on-surface-variant tabular-nums">
+              {fundCount} DB Funds · Live Links Ready
+            </span>
+            {messages.length > 0 && (
+              <button
+                type="button"
+                disabled={isLoading}
+                onClick={() => setMessages([])}
+                className="px-2.5 py-1 rounded-lg border border-outline-variant bg-surface-container-low hover:border-primary font-label text-xs font-medium text-on-surface-variant hover:text-on-surface transition-colors cursor-pointer disabled:opacity-50"
+              >
+                New Chat
+              </button>
+            )}
+          </div>
         </div>
 
-        <div className="p-4 sm:p-6 flex flex-col gap-4 sm:gap-5 min-h-[300px] max-h-[58dvh] overflow-y-auto">
+        <div
+          ref={scrollContainerRef}
+          className="p-4 sm:p-6 flex flex-col gap-4 sm:gap-5 min-h-[300px] max-h-[58dvh] overflow-y-auto"
+        >
           {messages.length === 0 && (
             <div className="my-auto text-center py-8 px-4 flex flex-col items-center gap-3">
               <FactBotAvatar size="md" />
@@ -256,8 +413,8 @@ export function ChatBot({ fundCount = 5, messages = [], setMessages }) {
                 Ask any factual question about the loaded funds
               </p>
               <p className="font-body text-sm text-on-surface-variant max-w-md">
-                Click one of the 4 example questions on the left or type your own below. Every
-                answer includes its Groww source link and retrieval date.
+                Type a question below or use the Voice Assistant. Asking about a specific fund will
+                open its full breakdown automatically.
               </p>
             </div>
           )}
@@ -291,7 +448,13 @@ export function ChatBot({ fundCount = 5, messages = [], setMessages }) {
                 );
               }
 
-              const { status, funds = [], answer, freshnessNotice } = msg.data;
+              const {
+                status,
+                funds = [],
+                answer,
+                freshnessNotice,
+                toolsUsed = [],
+              } = msg.data;
               const isDeclined = status === 'declined';
 
               return (
@@ -309,12 +472,18 @@ export function ChatBot({ fundCount = 5, messages = [], setMessages }) {
                     {funds.length > 0 ? (
                       <>
                         {funds.slice(0, 4).map((f) => (
-                          <span
+                          <button
                             key={f.id}
-                            className="px-2.5 py-0.5 rounded-full bg-primary-container text-on-primary-container font-label text-[11px] font-semibold"
+                            type="button"
+                            onClick={() => onSelectFund?.(f.id)}
+                            title={`Open ${f.name} details`}
+                            className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-primary-container text-on-primary-container font-label text-[11px] font-semibold hover:opacity-90 cursor-pointer"
                           >
-                            {f.name}
-                          </span>
+                            <span>{f.name}</span>
+                            <span className="material-symbols-outlined text-[12px]" aria-hidden="true">
+                              open_in_new
+                            </span>
+                          </button>
                         ))}
                         {funds.length > 4 && (
                           <span className="px-2.5 py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-label text-[11px] font-semibold">
@@ -328,7 +497,37 @@ export function ChatBot({ fundCount = 5, messages = [], setMessages }) {
                       </span>
                     )}
                   </div>
+                  {isSynthesisSupported && answer && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        isSpeaking ? stopSpeaking() : speak(answer, msg.data.language || language)
+                      }
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-outline-variant bg-surface-container-low hover:border-primary font-label text-[11px] font-medium text-on-surface-variant hover:text-on-surface cursor-pointer"
+                    >
+                      <span className="material-symbols-outlined text-sm" aria-hidden="true">
+                        {isSpeaking ? 'volume_off' : 'volume_up'}
+                      </span>
+                      <span>{isSpeaking ? 'Stop' : 'Listen'}</span>
+                    </button>
+                  )}
                 </header>
+
+                {toolsUsed.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {toolsUsed.map((t, tIdx) => (
+                      <span
+                        key={`${t.tool}-${tIdx}`}
+                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-surface-container-low border border-outline-variant font-mono text-[11px] text-on-surface-variant"
+                        title={t.summary}
+                      >
+                        <span className="w-1.5 h-1.5 rounded-full bg-deep-emerald" />
+                        {t.label}
+                        {t.summary ? `: ${t.summary}` : ''}
+                      </span>
+                    ))}
+                  </div>
+                )}
 
                 <FormattedAnswer text={answer} />
 
@@ -346,13 +545,18 @@ export function ChatBot({ fundCount = 5, messages = [], setMessages }) {
                         href={f.sourceUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-0.5 text-[11px] font-label font-medium text-emerald-300 underline decoration-emerald-400/50 hover:text-emerald-200"
+                        className="inline-flex items-center gap-1 text-[11px] font-label font-medium text-emerald-300 underline decoration-emerald-400/50 hover:text-emerald-200"
                       >
                         <span>
                           {funds.length > 1
                             ? f.name.replace(' Direct Growth', '').replace(' Direct Plan Growth', '')
                             : 'Source: Groww'}
                         </span>
+                        {f.liveFetched && (
+                          <span className="no-underline px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-200 text-[10px]">
+                            Live
+                          </span>
+                        )}
                         <span className="material-symbols-outlined text-[12px]" aria-hidden="true">
                           open_in_new
                         </span>
@@ -373,7 +577,7 @@ export function ChatBot({ fundCount = 5, messages = [], setMessages }) {
             >
               <FactBotAvatar size="sm" />
               <span className="font-body text-sm text-on-surface-variant flex items-center gap-2">
-                Searching verified Groww records
+                Agent is checking database &amp; Groww links
                 <span className="inline-flex gap-1">
                   <span className="w-1.5 h-1.5 rounded-full bg-deep-emerald animate-bounce" />
                   <span className="w-1.5 h-1.5 rounded-full bg-deep-emerald animate-bounce [animation-delay:150ms]" />
@@ -391,7 +595,7 @@ export function ChatBot({ fundCount = 5, messages = [], setMessages }) {
         >
           <div className="flex items-center gap-2">
             <label htmlFor="chat-input" className="sr-only">
-              Ask FactBot about the 5 verified HDFC mutual funds
+              Ask the FundFacts Agent about the project, database, or {fundCount} Groww funds
             </label>
             <input
               id="chat-input"
@@ -400,9 +604,29 @@ export function ChatBot({ fundCount = 5, messages = [], setMessages }) {
               disabled={isLoading}
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Ask about NAV, expense ratio, exit load, or fund manager..."
+              placeholder={
+                language === 'en-IN'
+                  ? 'Ask anything about FundFacts, the fund database, holdings, or live Groww links...'
+                  : activeLanguage.placeholder
+              }
               className="flex-1 rounded-xl border border-outline-variant bg-surface px-4 py-2.5 font-body text-sm text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:outline-none disabled:opacity-60"
             />
+            <button
+              type="button"
+              disabled={isLoading || !isSpeechSupported}
+              onClick={handleVoiceToggle}
+              aria-label={isListening ? 'Stop voice input' : 'Speak question'}
+              title={isSpeechSupported ? 'Speak your question' : 'Voice input unsupported in this browser'}
+              className={`shrink-0 inline-flex items-center justify-center p-2.5 rounded-xl border transition-colors cursor-pointer disabled:opacity-40 ${
+                isListening
+                  ? 'bg-error text-on-error border-error animate-pulse'
+                  : 'bg-surface-container-low text-on-surface border-outline-variant hover:border-primary'
+              }`}
+            >
+              <span className="material-symbols-outlined text-lg" aria-hidden="true">
+                {isListening ? 'mic_off' : 'mic'}
+              </span>
+            </button>
             <button
               type="submit"
               disabled={isLoading || !input.trim()}
@@ -411,12 +635,12 @@ export function ChatBot({ fundCount = 5, messages = [], setMessages }) {
               <span className="material-symbols-outlined text-base" aria-hidden="true">
                 send
               </span>
-              <span>{isLoading ? 'Asking...' : 'Ask FactBot'}</span>
+              <span>{isLoading ? 'Thinking...' : 'Ask Agent'}</span>
             </button>
           </div>
           <div className="flex items-center justify-between px-1">
             <span className="font-label text-[11px] text-on-surface-variant">
-              Strictly sourced from 5 verified Groww pages
+              Powered by {fundCount} DB records &amp; verified Groww links
             </span>
             <span className="font-mono text-[11px] text-on-surface-variant tabular-nums">
               {input.length}/2000

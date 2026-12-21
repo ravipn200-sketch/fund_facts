@@ -6,6 +6,7 @@ import { ChatBot } from './components/ChatBot.jsx';
 import { ComparePanel } from './components/ComparePanel.jsx';
 import { DashboardAnalytics } from './components/DashboardAnalytics.jsx';
 import { FactBotAvatar } from './components/FactBotAvatar.jsx';
+import { FloatingAgent } from './components/FloatingAgent.jsx';
 import { FundCard } from './components/FundCard.jsx';
 import { FundModal } from './components/FundModal.jsx';
 import { Navbar } from './components/Header.jsx';
@@ -241,9 +242,10 @@ export default function App() {
               transition={{ duration: 0.3 }}
             >
               <ChatBot
-                fundCount={funds.length || 5}
+                fundCount={funds.length || 33}
                 messages={chatMessages}
                 setMessages={setChatMessages}
+                onSelectFund={setSelectedFundId}
               />
             </motion.div>
           )}
@@ -267,17 +269,12 @@ export default function App() {
       </main>
 
       {activePage !== 'factbot' && (
-        <button
-          type="button"
-          onClick={() => navigate('factbot')}
-          className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-40 inline-flex items-center gap-2.5 pl-1.5 pr-3.5 py-1.5 sm:pl-2 sm:pr-4 sm:py-2 rounded-full bg-surface-container-lowest border border-primary/40 shadow-lg hover:shadow-xl hover:border-primary transition-all cursor-pointer"
-          aria-label="Open FactBot Studio"
-        >
-          <FactBotAvatar size="sm" />
-          <span className="font-label text-xs sm:text-sm font-semibold text-on-surface">
-            Ask FactBot
-          </span>
-        </button>
+        <FloatingAgent
+          messages={chatMessages}
+          setMessages={setChatMessages}
+          onSelectFund={setSelectedFundId}
+          onOpenStudio={() => navigate('factbot')}
+        />
       )}
 
       </div>
